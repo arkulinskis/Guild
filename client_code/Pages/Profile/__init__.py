@@ -5,7 +5,7 @@ import anvil.server
 import anvil.users
 
 from ._anvil_designer import ProfileTemplate
-from ... import auth, router, state
+from ... import auth, router, state, support
 
 THEMES = ("auto", "light", "dark")
 DEFAULT_COLORS = ["#2e4a70", "#c8102e", "#556b2f", "#3b6ea5", "#8a7a4f", "#5c6470", "#2f7a78", "#7a2e3b"]
@@ -32,6 +32,10 @@ class Profile(ProfileTemplate):
         self.swatch_panel.add_event_handler("x-pick", self._pick)
         self.files_loader.add_event_handler("change", self._files_chosen)
         self._draw()
+
+    @handle("support_button", "click")
+    def support_button_click(self, **event_args):
+        support.choose()
 
     def _draw(self):
         me, st = self.me, self.data.get("stats") or {}
@@ -65,6 +69,7 @@ class Profile(ProfileTemplate):
         self._draw_theme()
         self.guest_card.visible = guest
         self.pw_card.visible = not guest
+        self.support_card.visible = (not guest) and support.on()   # optional supporter card, hidden until Stripe is set up
         self.cur_card.visible = self.import_card.visible = admin
         self.history_panel.items = hist
         self.hist_head.visible = bool(hist)

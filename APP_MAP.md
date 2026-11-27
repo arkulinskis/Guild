@@ -27,6 +27,7 @@ around them with an offset instead of whole files.
 
 <!-- NOTES: hand-written, kept when the map is regenerated -->
 _Add what the code doesn't say: where tricky features live, decisions, gotchas. Kept when the map is regenerated._
+- **Supporter payments** (kit `item`, off until App Secret `stripe_secret_key`): `client_code/support.py` (`support.on()` shows the link, `support.choose()` the $5 / $15 choice, `support.is_supporter()` the thank-you line); products in `server_code/items_config.py`; shared kit `Items.py` / `items.py` / Dialogs ItemOffer + ItemSales. Never gate anything with it. A new product = one PRODUCTS entry with `"kind": "support"`.
 <!-- /NOTES -->
 
 ## Pages (`client_code/router.py`)

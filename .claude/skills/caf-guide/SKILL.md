@@ -104,3 +104,5 @@ From `C:/Users/arkvi/Documents/CLAUDE/APP_MAKER/legal-kit`: change `apps/guild.j
 `python -I build.py guild && python -I install.py guild`, then `python tools/assets.py` here and deploy.
 Sign-up keeps the consent tick box. Consent lives in `users.legal_version`, `legal_accepted_at`, `legal_source`.
 Feedback = Prepsto only ("Submit feedback").
+
+- **Supporter payments** (kit `item`, off until App Secret `stripe_secret_key`): products in server_code/items_config.py (`"kind": "support"`), the link via `support.on()` / `support.choose()` (client_code/support.py). Never lock anything with them; shared kit files are edited only in APP_MAKER/template-forms.

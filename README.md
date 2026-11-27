@@ -87,6 +87,15 @@ The Anvil reference documentation provides comprehensive information on how to u
 
 If you want to get to the basics as quickly as possible, each section of this documentation features a [Quick-Start Guide](https://anvil.works/docs/overview/quickstarts?utm_source=github:app_README).
 
+## Support this app (optional, $5 / $15 once)
+
+Supporter payments only: nothing in CAF Guide is locked, and nobody is asked to pay. A quiet "Support this app" card on the Profile page (signed-in members only, not guests) opens a small choice
+($5 / $15, products in `server_code/items_config.py`, kind "support") that goes to Stripe Checkout. It is **off until the App Secret `stripe_secret_key` is set**: until then
+the link stays hidden and the app looks exactly as before. **Item sales** on Manage curriculum (`#admin`) lists the payments
+(refund, cancel, grant). Setup: `APP_MAKER/money/lifetime/STRIPE_SETUP.md`. Shared kit files (same in every app,
+change them in APP_MAKER/template-forms): `server_code/Items.py`, `client_code/items.py`, `client_code/Dialogs/ItemOffer`,
+`client_code/Dialogs/ItemSales`, `tools/testing/test_items.py`, `tools/ui/items.js`; this app's own: `client_code/support.py`.
+
 <!-- libraries:start -->
 ## Libraries and outside services
 

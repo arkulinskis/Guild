@@ -194,6 +194,11 @@ class Curriculum(CurriculumTemplate):
         n = sum(len(it.get("questions") or []) for it in items)
         state.toast("Downloaded %s (%s, %s)" % (res.get("filename"), state.plural(len(items), "part"), state.plural(n, "card")), "ok")
 
+    @handle("items_button", "click")
+    def items_button_click(self, **event_args):
+        from ...Dialogs.ItemSales import ItemSales
+        alert(ItemSales(), buttons=[], role="app-dialog", large=True)
+
     @handle("export_all_button", "click")
     def export_all_button_click(self, **event_args):
         self.export(None)
