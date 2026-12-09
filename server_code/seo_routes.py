@@ -62,7 +62,7 @@ SEO = {
    "An account keeps your progress, streak and due cards across devices."
   ]
  ],
- "site": "https://caf-guide.anvil.app",
+ "site": "https://cafguide.yourupskill.com",
  "updated": "2026-11-16",
  "icon": "8ff385ff-2cd5-4868-9642-6374157bd844.jpg",
  "colors": {

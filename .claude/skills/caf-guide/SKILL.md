@@ -1,6 +1,6 @@
 ---
 name: caf-guide
-description: Context, workflow and recipes for CAF Guide (folder Guild-forms), the user's live Anvil flashcard app about the Canadian Armed Forces at caf-guide.anvil.app, built as native Anvil Forms (Python + HTML templates, a layout, RepeatingPanels). Load this before any feature request, bug fix, restyle, content change or deploy for that app ("add a feature", "change the study page", "make more cards", "push it live").
+description: Context, workflow and recipes for CAF Guide (folder Guild-forms), the user's live Anvil flashcard app about the Canadian Armed Forces at cafguide.yourupskill.com, built as native Anvil Forms (Python + HTML templates, a layout, RepeatingPanels). Load this before any feature request, bug fix, restyle, content change or deploy for that app ("add a feature", "change the study page", "make more cards", "push it live").
 ---
 
 # CAF Guide: working on the app
@@ -13,7 +13,7 @@ description: Context, workflow and recipes for CAF Guide (folder Guild-forms), t
 
 **Where it lives:**
 - Folder `C:\Users\arkvi\Documents\CLAUDE\Guild-forms\` = the git clone of **github.com/arkulinskis/Guild**. "git"
-  layout: the folder *is* the Anvil app. Anvil pulls `master`; pushing master is the deploy. Live: https://caf-guide.anvil.app/
+  layout: the folder *is* the Anvil app. Anvil pulls `master`; pushing master is the deploy. Live: https://cafguide.yourupskill.com/
 - Native Anvil Forms since 2026-11-09 (branch `forms`, merged at the user's request). The old JavaScript source
   `Guild\anvil-quiz` is retired (its deploy.py refuses to run) but still holds the **card content pipeline**
   (`cards_src/`, `materials/`, `tools/build_modules.py`, `modules/*.json`): see *Content* below.

@@ -6,7 +6,7 @@
 around them with an offset instead of whole files.
 
 **What it is:** An unofficial study app for the Canadian Armed Forces: active-recall flashcards on ranks, structure, training, history and acronyms, with a daily review.
-**Live:** https://caf-guide.anvil.app · **Repo:** github.com/arkulinskis/Guild · **Layout:** native Anvil Forms · **Deploy:** branch-first
+**Live:** https://cafguide.yourupskill.com · **Repo:** github.com/arkulinskis/Guild · **Layout:** native Anvil Forms · **Deploy:** branch-first
 **Guide** (workflow, design rules, product knowledge): `.claude/skills/caf-guide/SKILL.md`
 
 ## How to change it
