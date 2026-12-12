@@ -23,7 +23,9 @@ class Collection(CollectionTemplate):
         self.data: dict = {}
         try:
             self.data = state.learn("get_collection", self.col_id, state.today()) if self.col_id else {}
-        except Exception:
+        except Exception as e:
+            print("get_collection failed: %r" % (e,))
+            state.toast("Could not load this module: %s" % e, "error")
             self.data = {}
         state.heading(self.title, 1)
         self.found.visible = bool(self.data)

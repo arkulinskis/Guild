@@ -61,8 +61,11 @@ def _claim():
         return None
     try:
         res = anvil.server.call("claim_guest", state.today(), kept or None)
-    except Exception:
-        res = None
+    except Exception as e:
+        # Keep this tab's copy so signing in again retries (claim_guest adds nothing twice).
+        print("claim_guest failed: %r" % (e,))
+        return {"error": "Your guest progress could not be moved to your account yet. Sign out and back in "
+                         "in this tab to try again."}
     state.keep_guest(None)
     return res if isinstance(res, dict) else None
 
@@ -92,7 +95,7 @@ def _signed_in():
     state.pending_name(clear=True)
     state.set_me(me)
     legal.refresh_soon()  # records the sign-up tick box, or reminds people to review new terms
-    return {"ok": True, "claimed": claim_message(claimed)}
+    return {"ok": True, "claimed": (claimed or {}).get("error") or claim_message(claimed)}
 
 
 def sign_in(email, password):

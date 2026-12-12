@@ -106,8 +106,8 @@ def _set_shields(user, n):
         return
     try:
         user.update(shields=n)
-    except Exception:
-        pass
+    except Exception as e:  # missing column (schema not applied) or a real write error: keep it traceable
+        print("_set_shields failed: %r" % (e,))
 
 
 def _current_streak(user, today):
@@ -408,7 +408,7 @@ def _claim(user, data, today):
     if held is not None and int(data.get("shields") or 0) > held:
         _set_shields(user, min(SHIELD_MAX, int(data.get("shields") or 0)))
     plan = data.get("plan")
-    if isinstance(plan, dict) and plan.get("track") and _plan(user)[0] is None:
+    if isinstance(plan, dict) and plan.get("track") and _plan(user) == (None, True):  # never over a plan we couldn't read
         _save_plan(user, plan.get("track"), plan.get("target_date"), plan.get("label"), today)
     return {"ok": True, "cards": n_cards, "sessions": n_sessions, "xp": int(data.get("xp") or 0),
             "streak": _current_streak(user, today)}
@@ -578,7 +578,8 @@ def _plan(user):
         return (dict(p) if isinstance(p, dict) and p.get("track") in TRACK_KEYS else None), True
     try:
         row = app_tables.plans.get(user=user)
-    except Exception:
+    except Exception as e:  # plans table not created yet, or a real error
+        print("_plan failed: %r" % (e,))
         return None, False
     if row is None or row["track"] not in TRACK_KEYS:
         return None, True
