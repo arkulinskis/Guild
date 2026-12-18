@@ -8,7 +8,7 @@ description: Context, workflow and recipes for CAF Guide (folder Guild-forms), t
 **What it is:** CAF Guide is an active-recall flashcard app about the Canadian Armed Forces.
 - Each card shows a question. The learner clicks to reveal the answer, then rates it **Still learning** or **Got it**.
 - Leitner boxes schedule the cards, and there is a daily review of due cards.
-- The content is a numbered learning path of 29 modules (about 2,000 cards). Header button **Lookup** = acronym
+- The content is a numbered learning path of 37 modules (about 2,600 cards, 2026-11-28). Header button **Lookup** = acronym
   dictionary (`theme/assets/acronyms.js`) with a Google search fallback.
 
 **Where it lives:**
@@ -108,7 +108,16 @@ Patterns (pages, lists, dialogs, buttons, a11y, design kit) are those of
   `Guild\anvil-quiz` run `python -I tools/build_modules.py` -> `modules/*.json`.
 - The user uploads them at **Profile → Import learning modules** (or Curriculum). Re-importing updates cards and keeps
   progress on unchanged questions.
-- Material is in `Guild\anvil-quiz\materials\`, 01–30 with **06 missing**. Questions stand alone, short answers, no crude content.
+- Material is in `Guild\anvil-quiz\materials\`, 01–38 with **06 missing**. Questions stand alone, short answers, no crude content.
+- **Course expansion (2026-11-28, branch `courses-2026-11`):** modules 31–38 added (Joining the CAF and BMQ, Military
+  justice and the Code of Service Discipline, the RCN, the RCAF and NORAD, the Reserve Force and Rangers, Indigenous
+  peoples and the CAF, CAF operations today, Canada at war). Their `materials/31-38` files list the official sources
+  (canada.ca, forces.ca, veterans.gc.ca) and the facts used. Many modules end with a **Scenarios** part (worked
+  examples: `Q: Scenario: <situation> ...` -> what applies, with `E:` reasoning) and `Common mix-up:` cards; keep
+  that style for new work. Date-sensitive facts say "as of November 2026" or name the fleet list's year.
+- After changing cards: `python -I tools/build_modules.py`, then `python -I tools/build_acronyms.py` and copy
+  `Guild\anvil-quiz\assets\acronyms.js` to `theme/assets/acronyms.js` here (set `acronyms.js?v=` to sha1[:10]).
+  New module numbers also go into `TRACKS` in QuizService.py.
 
 ## Gotchas
 

@@ -55,7 +55,7 @@ SEO = {
   ],
   [
    "What topics does it cover?",
-   "29 learning modules (about 2,000 cards) cover CAF structure, ranks, abbreviations and slang, defence policy, doctrine and planning, reading lists and Afghanistan, and the app includes a dictionary of military acronyms."
+   "37 learning modules (about 2,600 cards) cover CAF structure, ranks and insignia, joining and basic training, military justice, the Navy, Air Force, Reserves and Rangers, Indigenous programs, current operations, military history, abbreviations and slang, defence policy, doctrine and planning, and reading lists, with worked scenario cards and a dictionary of military acronyms."
   ],
   [
    "Do I need an account?",
