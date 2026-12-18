@@ -27,8 +27,8 @@ description: Context, workflow and recipes for CAF Guide (folder Guild-forms), t
 
 ## Workflow for any change
 
-**The app has real users (since Oct 2026). Never push a feature straight to `master`.** Push it to a branch
-(`git push origin HEAD:<name>`), let the user test it, and merge to master only when they say so.
+The app has real users (since Oct 2026), but since 2026-12-18 it deploys like every other app: test, then push
+to `master` (Anvil follows master). If master is blocked, push a branch instead.
 
 1. `git pull --ff-only` (Anvil commits "Edited ..." when the user changes something in the IDE; read those commits).
 2. Edit a page's template and Python side by side (`client_code/Pages/X/form_template.html` + `__init__.py`).
