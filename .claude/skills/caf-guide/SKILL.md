@@ -109,7 +109,7 @@ Patterns (pages, lists, dialogs, buttons, a11y, design kit) are those of
 - The user uploads them at **Profile → Import learning modules** (or Curriculum). Re-importing updates cards and keeps
   progress on unchanged questions.
 - Material is in `Guild\anvil-quiz\materials\`, 01–38 with **06 missing**. Questions stand alone, short answers, no crude content.
-- **Course expansion (2026-11-28, branch `courses-2026-11`):** modules 31–38 added (Joining the CAF and BMQ, Military
+- **Course expansion (2026-11-28, merged to master 2026-12-18):** modules 31–38 added (Joining the CAF and BMQ, Military
   justice and the Code of Service Discipline, the RCN, the RCAF and NORAD, the Reserve Force and Rangers, Indigenous
   peoples and the CAF, CAF operations today, Canada at war). Their `materials/31-38` files list the official sources
   (canada.ca, forces.ca, veterans.gc.ca) and the facts used. Many modules end with a **Scenarios** part (worked
@@ -130,9 +130,8 @@ Patterns (pages, lists, dialogs, buttons, a11y, design kit) are those of
   keep them that way in patch scripts (or the whole file shows as changed).
 - `tools/assets.py` re-dumps anvil.yaml with sorted keys (a huge diff on this repo's hand-ordered file): after a CSS
   change you can instead set `app.css?v=` to `sha1(file)[:10]` by hand.
-- Privacy & Terms facts for the unmerged `improve-2026-11` branch are in `APP_MAKER/legal-kit/apps/_pending/guild.json`
-  (study plan, guest progress joining an account, session size). Copy it over `apps/guild.json` when the branch is
-  merged, then build + install.
+- Privacy & Terms facts for the improve-2026-11 features (study plan, guest progress joining an account, session size)
+  are in `APP_MAKER/legal-kit/apps/guild.json` since the merge on 2026-12-18.
 
 ## Privacy & Terms (legal kit)
 
