@@ -396,7 +396,7 @@ metadata:
 name: CAF Guide
 native_deps:
   head_html: |
-    <script src="_/theme/legal-kit.js?v=40406daa77"></script>
+    <script src="_/theme/legal-kit.js?v=6355e73b19"></script>
 
     <!-- seo:start (APP_MAKER/seo: edit seo/apps/guild.json and run seo.py, not here) -->
     <link rel="canonical" href="https://cafguide.yourupskill.com/">
