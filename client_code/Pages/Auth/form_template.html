@@ -1,13 +1,190 @@
 <anvil-form layout="CAF_Guide.Layouts.Shell">
   <anvil-block slot="content">
-    <div class="qb-auth-page">
-      <div class="qb-auth">
+    <style>
+/* Landing: handbook style 08 Industrial / Control Panel (approved round-C proposal), now on the app-wide tokens in
+   theme/assets/app.css (graphite in Auto/Dark, daylight panel when Light is picked). Scoped to .lpc-root. */
+/* the console frame */
+.lpc-root { max-width: 1280px; margin: 0 auto; padding: 12px 16px 32px; font-family: var(--font-body); color: var(--c-ink); }
+.lpc-root *, .lpc-root *::before, .lpc-root *::after { box-sizing: border-box; }
+.lpc-root .qb-auth { min-height: 0; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 12px; background: none; }
+.lpc-root .lpc-panel, .lpc-root .qb-auth .side, .lpc-root .qb-auth .main { background: var(--c-surface); border: 2px solid var(--c-line); border-radius: 2px; box-shadow: none; position: relative; min-width: 0; }
+.lpc-root .lpc-ph { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-bottom: 2px solid var(--c-line); background: var(--c-surface-2);
+  font: 600 .74rem/1.2 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--c-ink); }
+.lpc-root .lpc-ph-t { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lpc-root .lpc-ph-t b { color: var(--c-muted); font-weight: 400; }
+.lpc-root .lpc-led { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; font: 600 .72rem/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
+.lpc-root .lpc-led::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c-brand); box-shadow: 0 0 0 2px var(--c-well); flex: none; }
+.lpc-root .lpc-led.lpc-ok { color: var(--c-brand); }
+.lpc-root .lpc-led.lpc-warn { color: var(--c-accent); }
+.lpc-root .lpc-led.lpc-warn::before { background: var(--c-accent); border-radius: 0; transform: rotate(45deg); width: 9px; height: 9px; }
+
+/* hero: left console */
+.lpc-root .qb-auth .side { color: var(--c-ink); padding: 0; display: flex; flex-direction: column; overflow: hidden; border-bottom: 2px solid var(--c-line); }
+.lpc-root .qb-auth .side .inner { padding: 0; display: flex; flex-direction: column; flex: 1; }
+.lpc-root .qb-auth .side .wm { position: absolute; right: -40px; bottom: -60px; width: 300px; height: 300px; color: color-mix(in srgb, var(--c-ink) 4%, transparent); transform: none; }
+.lpc-root .lpc-mode { display: flex; align-items: stretch; gap: 0; padding: 12px; border-bottom: 2px solid var(--c-line); font: 600 .74rem/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
+.lpc-root .lpc-mode > span:first-child { display: flex; align-items: center; padding-right: 12px; color: var(--c-muted); }
+.lpc-root .lpc-mode .lpc-seg { display: flex; border: 2px solid var(--c-line); }
+.lpc-root .lpc-mode .lpc-seg span { padding: 9px 16px; border-right: 2px solid var(--c-line); color: var(--c-muted); font-family: var(--font-body); font-weight: 700; }
+.lpc-root .lpc-mode .lpc-seg span:last-child { border-right: 0; }
+.lpc-root .lpc-mode .lpc-seg span.lpc-on { background: var(--c-brand); color: var(--c-brand-ink); }
+.lpc-root .lpc-mode .lpc-unit { margin-left: auto; text-align: right; display: grid; gap: 4px; align-content: center; color: var(--c-muted); }
+.lpc-root .lpc-mode .lpc-unit strong { color: var(--c-ink); font: 700 1rem/1 var(--font-display); letter-spacing: .04em; }
+.lpc-root .lpc-id { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: start; padding: 24px 24px 8px; }
+.lpc-root .qb-auth .side .badge-logo { width: 76px; height: 76px; border-radius: 2px; box-shadow: none; margin: 6px 0 0; border: 2px solid var(--c-line); padding: 4px; background: var(--c-well); }
+.lpc-root .qb-auth .side .badge-logo img { border-radius: 0; }
+.lpc-root .qb-auth .side h1 { font: 800 clamp(2.4rem, 4.4vw, 4.3rem)/.94 var(--font-display); text-transform: uppercase; letter-spacing: -.005em;
+  max-width: 14ch; margin: 0 0 14px; color: var(--c-ink); }
+.lpc-root .qb-auth .side .lpc-id p { font: 400 1.05rem/1.55 var(--font-body); color: var(--c-muted); max-width: 56ch; margin: 0; }
+.lpc-root .lpc-readouts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 16px 24px; }
+.lpc-root .lpc-ro { background: var(--c-well); border: 2px solid var(--c-line); border-top: 4px solid var(--c-brand); padding: 10px 12px 12px; min-width: 0; }
+.lpc-root .lpc-ro.lpc-ro-a { border-top-color: var(--c-accent); }
+.lpc-root .lpc-ro span { display: block; font: 600 .72rem/1.2 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--c-muted); }
+.lpc-root .lpc-ro strong { display: block; font: 700 2.7rem/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--c-ink); margin: 8px 0 6px; letter-spacing: -.01em; }
+.lpc-root .lpc-ro small { display: block; font: 400 .8rem/1.3 var(--font-body); color: var(--c-muted); }
+.lpc-root .qb-auth .side ul { list-style: none; margin: 0; padding: 4px 24px 16px; display: grid; grid-template-columns: 1fr; gap: 0; }
+.lpc-root .qb-auth .side li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--c-line); font: 500 .98rem/1.3 var(--font-body); color: var(--c-ink); }
+.lpc-root .qb-auth .side li:last-child { border-bottom: 0; }
+.lpc-root .qb-auth .side li::before { content: "ON"; flex: none; width: 40px; height: auto; transform: none; margin: 0; background: none; border: 2px solid var(--c-brand); color: var(--c-brand);
+  font: 600 .72rem/1 var(--font-mono); letter-spacing: .1em; text-align: center; padding: 4px 0; }
+.lpc-root .qb-auth .side .civ { margin: auto 0 0; max-width: none; border: 0; border-top: 2px solid var(--c-line); border-left: 8px solid var(--c-accent); border-radius: 0; background: var(--c-surface-2);
+  padding: 14px 24px 16px 18px; font: 400 .9rem/1.5 var(--font-body); color: var(--c-ink); }
+.lpc-root .qb-auth .side .civ strong { display: flex; align-items: center; gap: 10px; color: var(--c-accent); text-transform: uppercase; letter-spacing: .08em; font: 700 .82rem/1.2 var(--font-mono); margin-bottom: 6px; }
+.lpc-root .qb-auth .side .civ strong::before { content: "NOTICE"; background: var(--c-accent); color: var(--c-accent-ink); padding: 3px 7px; font-weight: 700; letter-spacing: .1em; }
+
+/* hero: right access panel */
+.lpc-root .qb-auth .main { display: flex; flex-direction: column; padding: 0; place-items: initial; }
+.lpc-root .qb-auth .main .lpc-ph { width: 100%; }
+.lpc-root .qb-auth .box { width: 100%; max-width: 440px; margin: 0 auto; padding: 24px 24px 28px; background: none; border: 0; box-shadow: none; }
+.lpc-root .qb-auth .tabs { display: flex; width: 100%; padding: 0; gap: 0; margin-bottom: 20px; background: var(--c-well); border: 2px solid var(--c-line); border-radius: 2px; }
+.lpc-root .qb-auth .tabs button { flex: 1; min-height: 44px; border-radius: 0; border: 0; background: none; color: var(--c-muted); box-shadow: none;
+  font: 700 .86rem/1 var(--font-body); letter-spacing: .1em; text-transform: uppercase; padding: 10px; }
+.lpc-root .qb-auth .tabs button + button { border-left: 2px solid var(--c-line); }
+.lpc-root .qb-auth .tabs button.on { background: var(--c-brand); color: var(--c-brand-ink); }
+.lpc-root .qb-auth .tabs button:not(.on):hover { background: var(--c-surface); color: var(--c-ink); }
+.lpc-root .anvil-role-au-title { font: 800 1.9rem/1 var(--font-display); text-transform: uppercase; letter-spacing: .01em; color: var(--c-ink); margin: 0 0 6px; }
+.lpc-root .anvil-role-au-sub { color: var(--c-muted); font: 400 .95rem/1.45 var(--font-body); }
+.lpc-root .ui-field > span { font: 600 .72rem/1.2 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--c-muted); margin-bottom: 6px; }
+.lpc-root.ui input:not([type=checkbox]):not([type=radio]), .lpc-root input:not([type=checkbox]):not([type=radio]) {
+  background: var(--c-well); color: var(--c-ink); border: 2px solid var(--c-line); border-radius: 2px; min-height: 46px; font: 500 1rem/1.2 var(--font-mono); box-shadow: none; }
+.lpc-root input:not([type=checkbox]):not([type=radio]):focus { border-color: var(--c-brand); box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-brand) 35%, transparent); outline: none; }
+.lpc-root input::placeholder { color: var(--c-faint); }
+.lpc-root .anvil-role-au-show > button { color: var(--c-brand); font: 600 .74rem/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
+.lpc-root .ui-hint { color: var(--c-muted); font-size: .85rem; }
+.lpc-root .ui-hint a, .lpc-root .au-back a { color: var(--c-brand); text-underline-offset: 3px; }
+.lpc-root .anvil-role-btn > button { border-radius: 2px; min-height: 48px; font: 700 .92rem/1 var(--font-body); letter-spacing: .12em; text-transform: uppercase; box-shadow: none;
+  background: transparent; border: 2px solid var(--c-ink); color: var(--c-ink); }
+.lpc-root .anvil-role-btn > button:hover { background: var(--c-surface-2); border-color: var(--c-ink); }
+.lpc-root .anvil-role-btn.anvil-role-btn-primary > button { background: var(--c-brand); border-color: var(--c-brand); color: var(--c-brand-ink); }
+.lpc-root .anvil-role-btn.anvil-role-btn-primary > button:hover { opacity: 1; box-shadow: 0 0 0 2px var(--c-ink); }
+.lpc-root .anvil-role-btn > button:focus-visible, .lpc-root .tabs button:focus-visible { outline: 3px solid var(--c-ink); outline-offset: 2px; }
+.lpc-root .au-or { color: var(--c-muted); font: 600 .72rem/1 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; }
+.lpc-root .au-or::before, .lpc-root .au-or::after { height: 2px; background: var(--c-line); }
+.lpc-root .guest-note { text-align: left; border-left: 4px solid var(--c-brand); padding-left: 10px; margin-top: 12px; }
+.lpc-root .anvil-role-msg-error { border-radius: 2px; border-left: 6px solid var(--c-bad); }
+.lpc-root .anvil-role-msg-note { border-radius: 2px; border-left: 6px solid var(--c-brand); background: var(--c-good-soft); color: var(--c-ink); }
+
+/* below the hero: deck of panels */
+.lpc-root .lpc-deck { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.lpc-root .lpc-span12 { grid-column: span 12; }
+.lpc-root .lpc-span7 { grid-column: span 7; }
+.lpc-root .lpc-span5 { grid-column: span 5; }
+.lpc-root .lpc-body { padding: 20px 24px 24px; }
+.lpc-root .lpc-h2 { font: 800 clamp(1.5rem, 2.4vw, 2.1rem)/1 var(--font-display); text-transform: uppercase; letter-spacing: .01em; margin: 0 0 8px; color: var(--c-ink); }
+.lpc-root .lpc-lead { color: var(--c-muted); font-size: 1rem; line-height: 1.5; margin: 0 0 20px; max-width: 70ch; }
+/* schematic */
+.lpc-root .lpc-line { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; position: relative; }
+.lpc-root .lpc-line::before { content: ""; position: absolute; left: 6%; right: 6%; top: 27px; height: 4px; background: var(--c-brand); }
+.lpc-root .lpc-node { position: relative; display: grid; justify-items: center; gap: 8px; text-align: center; }
+.lpc-root .lpc-dot { width: 58px; height: 58px; border-radius: 50%; background: var(--c-well); border: 4px solid var(--c-brand); display: grid; place-items: center;
+  font: 700 .9rem/1 var(--font-mono); color: var(--c-brand); position: relative; z-index: 1; }
+.lpc-root .lpc-node.lpc-n0 .lpc-dot { border-color: var(--c-accent); color: var(--c-accent); border-radius: 2px; }
+.lpc-root .lpc-ro2 { width: 100%; background: var(--c-well); border: 2px solid var(--c-line); padding: 8px 6px 10px; }
+.lpc-root .lpc-ro2 span { display: block; font: 600 .72rem/1.2 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--c-muted); }
+.lpc-root .lpc-ro2 strong { display: block; font: 700 1.9rem/1 var(--font-display); font-variant-numeric: tabular-nums; margin-top: 6px; color: var(--c-ink); }
+.lpc-root .lpc-ro2 small { font: 400 .78rem/1.2 var(--font-body); color: var(--c-muted); }
+.lpc-root .lpc-rules { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.lpc-root .lpc-rule { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 2px solid var(--c-line); background: var(--c-surface-2); font-size: .95rem; }
+.lpc-root .lpc-rule b { flex: none; font: 700 .72rem/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; padding: 6px 8px; }
+.lpc-root .lpc-rule .lpc-k-ok { background: var(--c-brand); color: var(--c-brand-ink); }
+.lpc-root .lpc-rule .lpc-k-warn { background: var(--c-accent); color: var(--c-accent-ink); }
+/* card readout */
+.lpc-root .lpc-card { background: var(--c-well); border: 2px solid var(--c-line); }
+.lpc-root .lpc-card-top { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 2px solid var(--c-line); font: 600 .72rem/1.3 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--c-muted); }
+.lpc-root .lpc-q { padding: 22px 18px 6px; font: 700 1.7rem/1.15 var(--font-display); color: var(--c-ink); }
+.lpc-root .lpc-a { margin: 12px 18px 18px; padding: 12px 14px; border: 2px dashed var(--c-line); color: var(--c-ink); font-size: 1.02rem; }
+.lpc-root .lpc-a span { display: block; font: 600 .72rem/1 var(--font-mono); letter-spacing: .12em; color: var(--c-muted); margin-bottom: 6px; }
+.lpc-root .lpc-ctl { display: grid; grid-template-columns: 1fr 1fr; border-top: 2px solid var(--c-line); }
+.lpc-root .lpc-ctl span { padding: 14px; text-align: center; font: 700 .86rem/1.2 var(--font-body); letter-spacing: .1em; text-transform: uppercase; }
+.lpc-root .lpc-ctl small { display: block; font: 400 .72rem/1.3 var(--font-mono); letter-spacing: .04em; text-transform: none; margin-top: 4px; }
+.lpc-root .lpc-ctl .lpc-c-warn { color: var(--c-accent); border-right: 2px solid var(--c-line); }
+.lpc-root .lpc-ctl .lpc-c-ok { background: var(--c-brand); color: var(--c-brand-ink); }
+.lpc-root .lpc-cap { font: 400 .78rem/1.4 var(--font-mono); color: var(--c-muted); margin: 10px 0 0; }
+/* session log */
+.lpc-root .lpc-log { list-style: none; margin: 0; padding: 0; border: 2px solid var(--c-line); background: var(--c-well); }
+.lpc-root .lpc-log li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; padding: 14px; border-bottom: 1px solid var(--c-line); }
+.lpc-root .lpc-log li:last-child { border-bottom: 0; }
+.lpc-root .lpc-log b { font: 700 1.6rem/1 var(--font-display); color: var(--c-brand); font-variant-numeric: tabular-nums; }
+.lpc-root .lpc-log strong { display: block; font: 700 .8rem/1.2 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 4px; }
+.lpc-root .lpc-log span { color: var(--c-muted); font-size: .95rem; line-height: 1.45; }
+/* module index */
+.lpc-root .lpc-mods { list-style: none; margin: 0; padding: 0; columns: 3; column-gap: 24px; counter-reset: lpcm; }
+.lpc-root .lpc-mods li { break-inside: avoid; display: grid; grid-template-columns: 34px 12px minmax(0, 1fr); gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--c-line); font-size: .92rem; line-height: 1.3; }
+.lpc-root .lpc-mods li::before { counter-increment: lpcm; content: counter(lpcm, decimal-leading-zero); font: 600 .74rem/1 var(--font-mono); color: var(--c-muted); }
+.lpc-root .lpc-mods i { width: 8px; height: 8px; border-radius: 50%; background: var(--c-brand); display: block; }
+.lpc-root .lpc-src { margin: 16px 0 0; padding: 10px 14px; border: 2px solid var(--c-line); border-left: 8px solid var(--c-brand); font-size: .92rem; color: var(--c-ink); background: var(--c-surface-2); }
+
+@media (max-width: 980px) {
+  .lpc-root .qb-auth { grid-template-columns: 1fr; }
+  .lpc-root .lpc-span7, .lpc-root .lpc-span5 { grid-column: span 12; }
+  .lpc-root .lpc-mods { columns: 2; }
+}
+@media (max-width: 820px) {
+  .lpc-root { padding: 8px 8px 24px; }
+  .lpc-root .qb-auth .side { padding: 0; }
+  .lpc-root .qb-auth .side ul, .lpc-root .qb-auth .side .wm, .lpc-root .qb-auth .side .badge-logo, .lpc-root .lpc-mode { display: none; }
+  .lpc-root .lpc-id { grid-template-columns: 1fr; padding: 18px 16px 4px; }
+  .lpc-root .qb-auth .side h1 { font-size: 2.3rem; }
+  .lpc-root .lpc-readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px 16px 16px; }
+  .lpc-root .lpc-ro strong { font-size: 2rem; }
+  .lpc-root .qb-auth .side .civ { padding: 12px 16px 14px 12px; }
+  .lpc-root .qb-auth .box { padding: 18px 16px 22px; }
+  .lpc-root .lpc-body { padding: 16px; }
+  .lpc-root .lpc-line { grid-template-columns: 1fr; gap: 6px; }
+  .lpc-root .lpc-line::before { left: 27px; right: auto; top: 20px; bottom: 20px; width: 4px; height: auto; }
+  .lpc-root .lpc-node { grid-template-columns: 58px minmax(0, 1fr); justify-items: stretch; text-align: left; align-items: center; gap: 12px; }
+  .lpc-root .lpc-rules { grid-template-columns: 1fr; }
+  .lpc-root .lpc-mods { columns: 1; }
+  .lpc-root .lpc-ph { font-size: .72rem; flex-wrap: wrap; gap: 6px 12px; }
+  .lpc-root .lpc-ph-t { display: block; }
+  
+}
+@media (prefers-reduced-motion: reduce) { .lpc-root * { transition: none !important; animation: none !important; } }
+    </style>
+    <div class="qb-auth-page lpc-root">
+      <div class="qb-auth lp-hero">
         <div class="side">
+          <div class="lpc-ph"><span class="lpc-ph-t">PANEL 01 <b>/</b> CAF GUIDE STUDY CONSOLE</span><span class="lpc-led lpc-ok">Ready</span></div>
           <svg class="wm" viewBox="-2015 -2000 4030 4030" aria-hidden="true"><path fill="currentColor" d="m-90 2030 45-863a95 95 0 0 0-111-98l-859 151 116-320a65 65 0 0 0-20-73l-941-762 212-99a65 65 0 0 0 34-79l-186-572 542 115a65 65 0 0 0 73-38l105-247 423 454a65 65 0 0 0 111-57l-204-1052 327 189a65 65 0 0 0 91-27l332-652 332 652a65 65 0 0 0 91 27l327-189-204 1052a65 65 0 0 0 111 57l423-454 105 247a65 65 0 0 0 73 38l542-115-186 572a65 65 0 0 0 34 79l212 99-941 762a65 65 0 0 0-20 73l116 320-859-151a95 95 0 0 0-111 98l45 863z"/></svg>
           <div class="inner">
-            <div class="badge-logo"><img src="_/theme/8ff385ff-2cd5-4868-9642-6374157bd844.jpg" alt="CAF Guide logo" width="88" height="88"></div>
-            <h1>Learn about the Canadian Armed Forces</h1>
-            <p>CAF Guide is an unofficial study guide: public reports, policies, doctrine and history about the CAF, turned into flashcards that come back just before you would forget them.</p>
+            <div class="lpc-mode" aria-hidden="true">
+              <span>Mode</span>
+              <span class="lpc-seg"><span class="lpc-on">Study</span><span>Lookup</span><span>Progress</span></span>
+              <span class="lpc-unit">Review gaps<strong>1 · 3 · 7 · 16 · 35 · 90 D</strong></span>
+            </div>
+            <div class="lpc-id">
+              <div class="badge-logo"><img src="_/theme/8ff385ff-2cd5-4868-9642-6374157bd844.jpg" alt="CAF Guide logo" width="88" height="88"></div>
+              <div>
+                <h1>Learn about the Canadian Armed Forces</h1>
+                <p>CAF Guide is an unofficial study guide: public reports, policies, doctrine and history about the CAF, turned into flashcards that come back just before you would forget them.</p>
+              </div>
+            </div>
+            <div class="lpc-readouts">
+              <div class="lpc-ro"><span>Modules</span><strong>37</strong><small>the services, doctrine, history, slang</small></div>
+              <div class="lpc-ro"><span>Acronyms</span><strong>241</strong><small>in the Lookup panel</small></div>
+              <div class="lpc-ro"><span>Max gap</span><strong>90</strong><small>days between reviews</small></div>
+              <div class="lpc-ro lpc-ro-a"><span>Multiple choice</span><strong>0</strong><small>you answer in your head</small></div>
+            </div>
             <ul>
               <li>Learning modules you work through one by one</li>
               <li>Answer in your head, then reveal the answer</li>
@@ -18,6 +195,7 @@
         </div>
 
         <div class="main">
+          <div class="lpc-ph"><span class="lpc-ph-t">PANEL 02 <b>/</b> ACCOUNT ACCESS</span><span class="lpc-led lpc-ok">Guest mode on</span></div>
           <div class="box au-card kit-in">
             <div class="ui-seg tabs" role="group" aria-label="Sign in or create an account" anvil:name="mode_tabs">
               <button type="button" anvil:name="tab_login" data-mode="login" anvil:on-dom:click="self.mode_click">Sign in</button>
@@ -58,6 +236,103 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <div class="lpc-deck">
+        <section class="lpc-panel lpc-span12" aria-labelledby="lpc-sched-h">
+          <div class="lpc-ph"><span class="lpc-ph-t">PANEL 03 <b>/</b> REVIEW SCHEDULE SCHEMATIC</span><span class="lpc-led lpc-ok">7 boxes</span></div>
+          <div class="lpc-body">
+            <h2 class="lpc-h2" id="lpc-sched-h">The review schedule each card runs on</h2>
+            <p class="lpc-lead">Every card you have seen sits in one of seven boxes. Get it right and it moves one box along and waits longer before it comes back.</p>
+            <ol class="lpc-line">
+              <li class="lpc-node lpc-n0"><span class="lpc-dot">B0</span><span class="lpc-ro2"><span>Box 0</span><strong>Today</strong><small>still learning</small></span></li>
+              <li class="lpc-node"><span class="lpc-dot">B1</span><span class="lpc-ro2"><span>Box 1</span><strong>1 d</strong><small>next review</small></span></li>
+              <li class="lpc-node"><span class="lpc-dot">B2</span><span class="lpc-ro2"><span>Box 2</span><strong>3 d</strong><small>next review</small></span></li>
+              <li class="lpc-node"><span class="lpc-dot">B3</span><span class="lpc-ro2"><span>Box 3</span><strong>7 d</strong><small>next review</small></span></li>
+              <li class="lpc-node"><span class="lpc-dot">B4</span><span class="lpc-ro2"><span>Box 4</span><strong>16 d</strong><small>next review</small></span></li>
+              <li class="lpc-node"><span class="lpc-dot">B5</span><span class="lpc-ro2"><span>Box 5</span><strong>35 d</strong><small>next review</small></span></li>
+              <li class="lpc-node"><span class="lpc-dot">B6</span><span class="lpc-ro2"><span>Box 6</span><strong>90 d</strong><small>longest gap</small></span></li>
+            </ol>
+            <div class="lpc-rules">
+              <div class="lpc-rule"><b class="lpc-k-ok">Got it</b><span>The card moves one box along and comes back after the next gap.</span></div>
+              <div class="lpc-rule"><b class="lpc-k-warn">Still learning</b><span>The card goes back to box 0 and stays in today's set.</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="lpc-panel lpc-span7" aria-labelledby="lpc-card-h">
+          <div class="lpc-ph"><span class="lpc-ph-t">PANEL 04 <b>/</b> CARD READOUT</span><span class="lpc-led lpc-warn">Answer hidden</span></div>
+          <div class="lpc-body">
+            <h2 class="lpc-h2" id="lpc-card-h">A real card from Ranks and appointments</h2>
+            <div class="lpc-card">
+              <div class="lpc-card-top"><span>Module 16 · Ranks and appointments</span><span>Part 1 · Purpose</span></div>
+              <div class="lpc-q">What are insignia?</div>
+              <div class="lpc-a"><span>ANSWER</span>The badges worn on uniforms that show a person's rank</div>
+              <div class="lpc-ctl"><span class="lpc-c-warn">Still learning<small>back to box 0</small></span><span class="lpc-c-ok">Got it<small>see it again in 1 day</small></span></div>
+            </div>
+            <p class="lpc-cap">Source of this part: canada.ca</p>
+          </div>
+        </section>
+
+        <section class="lpc-panel lpc-span5" aria-labelledby="lpc-log-h">
+          <div class="lpc-ph"><span class="lpc-ph-t">PANEL 05 <b>/</b> SESSION SEQUENCE</span><span class="lpc-led lpc-ok">3 steps</span></div>
+          <div class="lpc-body">
+            <h2 class="lpc-h2" id="lpc-log-h">One study session, step by step</h2>
+            <ol class="lpc-log">
+              <li><b>01</b><div><strong>Pick a module</strong><span>Work through the learning modules one by one.</span></div></li>
+              <li><b>02</b><div><strong>Recall</strong><span>Read the question, answer it in your head, then reveal the answer.</span></div></li>
+              <li><b>03</b><div><strong>Rate it</strong><span>"Got it" pushes the card further out. Cards learned, modules completed and your streak are tracked.</span></div></li>
+            </ol>
+          </div>
+        </section>
+
+        <section class="lpc-panel lpc-span12" aria-labelledby="lpc-mods-h">
+          <div class="lpc-ph"><span class="lpc-ph-t">PANEL 06 <b>/</b> MODULE INDEX</span><span class="lpc-led lpc-ok">37 modules loaded</span></div>
+          <div class="lpc-body">
+            <h2 class="lpc-h2" id="lpc-mods-h">The 37 modules, all from public sources</h2>
+            <p class="lpc-lead">Joining and training, the Navy, Air Force and Reserves, reports, policy, doctrine, history, slang and reading lists.</p>
+            <ol class="lpc-mods">
+              <li><i></i>Canadian Army at a Glance</li>
+              <li><i></i>Inflection Point 2025</li>
+              <li><i></i>Arctic Over-the-Horizon Radar</li>
+              <li><i></i>Our North, Strong and Free</li>
+              <li><i></i>NATO Multinational Brigade Latvia</li>
+              <li><i></i>Arbour Independent External Comprehensive Review</li>
+              <li><i></i>Fighting Spirit: The Profession of Arms in Canada</li>
+              <li><i></i>Operational and Tactical Planning in the CAF</li>
+              <li><i></i>DND/CAF Manual of Abbreviations</li>
+              <li><i></i>Canadian Army Capstone Operating Concept</li>
+              <li><i></i>Canada's Defence Industrial Strategy</li>
+              <li><i></i>CFJP 01: Canadian Military Doctrine</li>
+              <li><i></i>The Operational Planning Process handbook</li>
+              <li><i></i>Canadian Forces Intelligence Command</li>
+              <li><i></i>Ranks and appointments</li>
+              <li><i></i>Canadian Military Slang</li>
+              <li><i></i>IECR hub and External Monitor reports</li>
+              <li><i></i>Ombudsman 2025-26 Annual Report</li>
+              <li><i></i>DND/CAF 101: State of the Reconstitution</li>
+              <li><i></i>Commander Canadian Army Reading List 2025</li>
+              <li><i></i>CCA Reading List 2015: Canadian Perspectives on War</li>
+              <li><i></i>The Canadian Army in Afghanistan</li>
+              <li><i></i>Canadian Afghanistan book list</li>
+              <li><i></i>Line of Sight</li>
+              <li><i></i>Canadian Army Journal</li>
+              <li><i></i>Battle Rhythm podcast</li>
+              <li><i></i>CDA Institute publications</li>
+              <li><i></i>Canadian Global Affairs Institute</li>
+              <li><i></i>Canadian Defence Policy in Theory and Practice</li>
+              <li><i></i>Joining the CAF: recruiting and basic training</li>
+              <li><i></i>Military justice and the Code of Service Discipline</li>
+              <li><i></i>The Royal Canadian Navy</li>
+              <li><i></i>The Royal Canadian Air Force and NORAD</li>
+              <li><i></i>The Reserve Force and the Canadian Rangers</li>
+              <li><i></i>Indigenous peoples and the CAF</li>
+              <li><i></i>CAF operations today</li>
+              <li><i></i>Canada at war: key battles and missions</li>
+            </ol>
+            <p class="lpc-src">Every part links the page it was written from, most of them on canada.ca. For official and current information, go to canada.ca.</p>
+          </div>
+        </section>
       </div>
     </div>
   </anvil-block>
