@@ -33,7 +33,8 @@ FIELD = ("Array.from(document.querySelectorAll('input.anvil-text-box, textarea.a
 
 
 def steps():
-    seed = (ROOT / "tools" / "ui" / "seed.js").read_text(encoding="utf-8")
+    seed = ((ROOT / "tools" / "ui" / "_lib.js").read_text(encoding="utf-8") + "\n"  # seed.js uses window.GL from _lib.js
+            + (ROOT / "tools" / "ui" / "seed.js").read_text(encoding="utf-8"))
     check = lambda name, cond: {"eval": "(%s) ? 'ok   %s' : 'FAIL %s'" % (cond, name, name)}  # noqa: E731
     box = "/Session Expired/i.test(document.body.innerText)"  # Anvil's own "Session Expired ... Refresh now" box
     signed_in = "document.querySelector('.anvil-role-avatar button, .ui-avatar, [data-signed-in]') || !document.querySelector('.au-card')"

@@ -98,7 +98,7 @@ def _restore_fields(tries=0):
         _store("draft", remove=True)
         return
     fields = _fields()
-    if not window.UI_READY or len(fields) != int(data.count):
+    if not getattr(window, "UI_READY", False) or len(fields) != int(data.count):  # unset until the router opens the first page
         if tries < 40:  # the page may still be loading its data (up to ~12 s)
             window.setTimeout(lambda: _restore_fields(tries + 1), 300)
         else:
