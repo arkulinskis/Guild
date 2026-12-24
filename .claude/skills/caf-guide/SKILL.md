@@ -48,7 +48,7 @@ client_code/
   startup.py          get_me, Privacy & Terms kit, router.start()
   router.py           PAGES (who may open each page), _form (page -> Form), go/href; NAV = [] (header has Lookup + account menu)
   state.py            me(), call() (adds the guest_ prefix in guest mode; {"ok": False} -> toast), toast(), dates
-  auth.py, legal.py   sign in/up/reset/Google; Privacy & Terms (from APP_MAKER/legal-kit, don't edit here)
+  auth.py, legal.py   sign in/up/reset/Continue with Google (on since 2026-12-23); Privacy & Terms (from APP_MAKER/legal-kit, don't edit here)
   Layouts/Shell       header + account menu + Lookup + footer (disclaimer + the four standard links)
   Pages/              Auth, Home (learning path), Collection (= module page), Study (study session + daily review),
                       Profile, Curriculum (admin: manage modules/parts/cards; also serves #admin)

@@ -1,8 +1,8 @@
-"""Sign in, create an account, reset a password, try it as a guest, sign out.
+"""Sign in, create an account, reset a password, Continue with Google, try it as a guest, sign out.
 
 Each returns {"ok": True, "message"?} or {"ok": False, "error": "..."} for the expected problems (wrong password,
 account exists ...), so the Auth page can show them next to the form. On success the signed-in learner is stored in
-state and the Privacy & Terms kit is told. Google sign-in is off for CAF Guide (the Users service has use_google: false).
+state and the Privacy & Terms kit is told.
 """
 import anvil.server
 import anvil.users
@@ -126,6 +126,30 @@ def reset(email):
     except anvil.users.AuthenticationFailed:
         pass  # same answer either way, so nobody can find out which emails have accounts
     return {"ok": True, "message": "If that email has an account, a reset link is on its way."}
+
+
+def _google_step_done():
+    """After login_with_google() gave None: did the person finish the Google window (they just have no account yet)?"""
+    try:
+        import anvil.google.auth
+        return bool(anvil.google.auth.get_user_email())
+    except Exception:
+        return True  # can't tell: go on to sign-up, which asks Google again if needed
+
+
+def google(name=""):
+    """Sign in with Google, or create the account on the first visit (login_with_google gives None then). Guest progress
+    joins the account as with a password (_signed_in); a name typed on the sign-up form is used for a new account."""
+    state.pending_name(clear=True)
+    try:
+        if anvil.users.login_with_google(remember=True) is None:
+            if not _google_step_done() or anvil.users.signup_with_google(remember=True) is None:
+                return {"ok": False, "error": "Google sign-in was cancelled."}
+            if name:
+                state.pending_name(name)
+    except EXPECTED as e:
+        return _problem(e)
+    return _signed_in()
 
 
 def try_as_guest():

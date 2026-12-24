@@ -14,7 +14,7 @@ EMAIL = re.compile(r"^\S+@\S+\.\S+$")
 
 class Auth(AuthTemplate):
     """The front page (Persuade + a form): the navy hero with the civilian note, sign in (#auth), create an account
-    (#auth/signup), reset the password (#auth/reset), "Try it without signing in" (guest mode).
+    (#auth/signup), reset the password (#auth/reset), Continue with Google, "Try it without signing in" (guest mode).
     Sign-up needs the Privacy & Terms tick box (the legal kit draws it)."""
 
     def __init__(self, args=(), **properties):
@@ -24,6 +24,9 @@ class Auth(AuthTemplate):
         state.heading(self.heading, 2)
         state.set_control_attr(self.name_box, "autocomplete", "name")
         state.set_control_attr(self.email_box, "autocomplete", "email")
+        img = state.control(self.google_button).querySelector("img")
+        if img:
+            img.setAttribute("alt", "")  # decoration: the button says "Continue with Google"
         self._draw()
 
     def _draw(self, message=None, is_error=False):
@@ -119,6 +122,19 @@ class Auth(AuthTemplate):
         else:
             state.toast(r.get("claimed") or ("Welcome to CAF Guide!" if mode == "signup" else "Welcome back!"), "ok")
             router.after_sign_in()
+
+    @handle("google_button", "click")
+    def google_button_click(self, **event_args):
+        signup = self._mode == "signup"
+        if signup and not legal.consent_ok(self.dom_nodes["consent"]):
+            return
+        self._say(None)
+        r = auth.google((self.name_box.text or "").strip() if signup else "")
+        if not r["ok"]:
+            self._say(r["error"])
+            return
+        state.toast(r.get("claimed") or ("Welcome to CAF Guide!" if signup else "Welcome back!"), "ok")
+        router.after_sign_in()
 
     @handle("guest_button", "click")
     def guest_button_click(self, **event_args):

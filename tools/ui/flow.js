@@ -14,12 +14,13 @@
     await GL.signOut();
     await page('#auth', () => $('.qb-auth'));
     ok(/Learn about the Canadian Armed Forces/.test(text('.qb-auth h1')), 'front page: the hero heading');
+    ok(/Continue with Google/i.test(text('.anvil-role-au-google')) && $('.anvil-role-au-google img').getAttribute('alt') === '', 'front page: Continue with Google, its logo marked as decoration');
     ok(/unofficial/i.test(text('.qb-auth .side')) && /civilian/i.test(text('.qb-auth .civ')), 'front page: says it is unofficial, made by a civilian');
     ok(!$('#watch') && !$('iframe[src*="youtube"]'), 'front page: no video section (removed 2026-11-09)');
     ok(!vis($('.qb-header')), 'front page: no top bar while signed out (as before)');
     const foot = $('.qb-footer');
     ok(foot.querySelector('[data-prepsto-open][href*="prepsto.com/#f/jfr2n3p"]') && foot.querySelector('[data-lk-open]') &&
-       !foot.querySelector('a[href="https://arkvital.com"]') && !foot.querySelector('a[href="https://addanapp.com"]'), 'footer: Submit feedback and Privacy & Terms (no Contact developer / Parent company, 2026-11-09)');
+       foot.querySelector('a[href="https://arkvital.com"]') && foot.querySelector('a[href="https://addanapp.com"]'), 'footer: Submit feedback, Privacy & Terms, Contact developer and Parent company');
     ok(/independent study project by a civilian/.test(foot.textContent), 'footer: the civilian disclaimer');
 
     // ---- the local admin and the sample cards (first account = admin)

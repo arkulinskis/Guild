@@ -432,6 +432,7 @@ kbd { font: inherit; font-size: .78rem; border: 1px solid var(--c-line); border-
 .ui-hint a { color: var(--c-brand); }
 .au-or { display: flex; align-items: center; gap: 10px; color: var(--c-muted); font-size: .88rem; margin: 18px 0; }
 .au-or::before, .au-or::after { content: ""; flex: 1; height: 1px; background: var(--c-line); }
+.anvil-role-au-google img, .anvil-role-au-google .anvil-component-icon { width: 18px; height: 18px; flex: none; }
 .guest-note { text-align: center; }
 .au-back { margin-top: 14px; font-size: .92rem; }
 .au-back a { color: var(--c-brand); text-decoration: none; display: inline-flex; gap: 4px; align-items: center; min-height: 24px; }
@@ -674,7 +675,7 @@ kbd { font: inherit; font-size: .78rem; border: 1px solid var(--c-line); border-
 .qb-cur .tog { display: flex; gap: 12px; align-items: center; flex: 1; min-width: 200px; border: 0; background: none; padding: 4px 0; text-align: left; cursor: pointer; color: inherit; font: inherit; border-radius: 6px; }
 .qb-cur .tog .chev { color: var(--c-muted); transform: rotate(-90deg); transition: transform var(--dur-fast) var(--ease-out); }
 .qb-cur .tog[aria-expanded="true"] .chev { transform: none; }
-.qb-cur .num { font: 700 1.1rem/1 var(--font-display); color: color-mix(in srgb, var(--c, var(--c-brand)) var(--c-mix), var(--c-ink)); min-width: 1.6em; font-variant-numeric: lining-nums tabular-nums; }
+.qb-cur .num { font: 700 1.1rem/1 var(--font-display); color: color-mix(in srgb, color-mix(in srgb, var(--c, var(--c-brand)) var(--c-mix), var(--c-ink)) 75%, var(--c-ink)); min-width: 1.6em; font-variant-numeric: lining-nums tabular-nums; }
 .qb-cur .t { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .qb-cur .sub { display: block; font-weight: 400; font-size: .88rem; color: var(--c-muted); }
 .qb-cur .acts { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -966,6 +967,7 @@ kbd { font-family: var(--font-mono); border-radius: 2px; }
 .sess { font-size: .95rem; }
 .hist-head { font-family: var(--font-mono); font-size: .72rem; letter-spacing: .1em; }
 .crumbs { font-family: var(--font-mono); font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; }
+.crumbs a { color: color-mix(in srgb, var(--c-brand) 78%, var(--c-ink)); }  /* small text on the page colour: 4.5:1 */
 
 /* study: the card as a readout, rating keys */
 .qb-study .flash { border-color: var(--c-line); }
