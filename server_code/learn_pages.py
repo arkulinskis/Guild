@@ -43,7 +43,7 @@ def samples(col):
 
 
 CSS = """:root{--bg:#24282B;--panel:#1E2225;--ink:#E8EEF0;--muted:#B4BEC4;--line:#59626A;--go:#39D353;--on:#000;--note:#FF9F1C}
-@media (prefers-color-scheme:light){:root{--bg:#D9DEE1;--panel:#fff;--ink:#1B1F22;--muted:#4B555C;--line:#7F888F;--go:#17752C;--on:#fff;--note:#8F5100}}
+@media (prefers-color-scheme:light){:root{--bg:#D9DEE1;--panel:#fff;--ink:#1B1F22;--muted:#4B555C;--line:#7F888F;--go:#146426;--on:#fff;--note:#8F5100}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "IBM Plex Sans Condensed","Roboto Condensed","Arial Narrow",Arial,sans-serif;border-top:4px solid var(--go)}
 .w{max-width:820px;margin:0 auto;padding:28px 18px 48px}a{color:var(--go);text-underline-offset:3px}h1,h2{font-family:"Roboto Condensed","Arial Narrow",Arial,sans-serif;text-transform:uppercase;line-height:1.05;text-wrap:balance}
 h1{font-size:clamp(2rem,6vw,3.3rem);margin:22px 0 12px}h2{font-size:1.4rem;margin:36px 0 8px}.m{color:var(--muted)}

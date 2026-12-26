@@ -27,6 +27,8 @@
   function rack(el, json, onPick) {
     var d = JSON.parse(json), mods = d.mods, sel = d.pull, scene = null, handle = null, dead = false;
     function cols() { return el.clientWidth < 900 ? 2 : 3; }
+    function size() { el.style.setProperty('--rows', Math.ceil(mods.length / cols())); }   // few modules: a shorter stage (cg-nd.css)
+    size();
     var still = flat(el, mods, sel, cols());
     function stillClick(e) { var u = e.target.closest('.u'); if (u) { select(u.getAttribute('data-id')); onPick(u.getAttribute('data-id')); } }
     still.addEventListener('click', stillClick);
@@ -51,8 +53,8 @@
         mBack = new T.MeshStandardMaterial({ roughness: 0.9 }), mFace = new T.MeshBasicMaterial({ map: tex }), mSel = new T.MeshBasicMaterial(),
         mLamp = new T.MeshBasicMaterial(), mHandle = new T.MeshStandardMaterial({ roughness: 0.35, metalness: 0.6 });
       var gBody = new T.BoxGeometry(W, H, DEPTH), units = [], M = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), ONE = new T.Vector3(1, 1, 1);
-      var lamps = new T.InstancedMesh(new T.CylinderGeometry(0.07, 0.07, 0.05, 18).rotateX(Math.PI / 2), mLamp, n * 5),
-        dues = new T.InstancedMesh(new T.BoxGeometry(H > 0.6 ? 0.17 : 0.14, H > 0.6 ? 0.17 : 0.14, 0.05), mLamp, n), grips = new T.InstancedMesh(new T.BoxGeometry(0.05, H * 0.62, 0.16), mHandle, n * 2);
+      var lamps = new T.InstancedMesh(new T.CylinderGeometry(H > 0.6 ? 0.056 : 0.07, H > 0.6 ? 0.056 : 0.07, 0.05, 18).rotateX(Math.PI / 2), mLamp, n * 5),
+        dues = new T.InstancedMesh(new T.BoxGeometry(0.14, 0.14, 0.05), mLamp, n), grips = new T.InstancedMesh(new T.BoxGeometry(0.05, H * 0.62, 0.16), mHandle, n * 2);
       [lamps, dues, grips].forEach(function (m) { m.frustumCulled = false; root.add(m); });
       mods.forEach(function (m, i) {
         var g = new T.Group(), body = new T.Mesh(gBody, mBody), face = new T.PlaneGeometry(W, H), uv = face.attributes.uv, c = i % AC, r = Math.floor(i / AC);
@@ -149,7 +151,7 @@
     function start() { handle = window.ND ? window.ND.stage(el, { fov: 17, build: build }) : null; }
     start();
     var was = cols(), ro = new ResizeObserver(function () {   // a turned phone or a resized window: other number of columns
-      if (dead || cols() === was) return; was = cols();
+      if (dead || cols() === was) return; was = cols(); size();
       still.style.setProperty('--cols', was); still.style.setProperty('--rows', Math.ceil(mods.length / was));
       if (handle) { handle.dispose(); el.classList.remove('nd-on'); } start();
     });
