@@ -77,7 +77,7 @@ window.GL = (function () {
     const col = $('.qb-home .mod').getAttribute('href');
     await page(col, () => $$('.qb-col .item').length);
     const quiz = $('.qb-col .item').getAttribute('href');
-    const list = ['#home', col, quiz, col.replace('#collection/', '#module/'), '#review', '#profile'];
+    const list = ['#home', col, quiz, col.replace('#collection/', '#module/'), '#review', '#rehearse', '#listen', col.replace('#collection/', '#print/'), '#profile'];
     if (admin) list.push('#curriculum');
     return list;
   }

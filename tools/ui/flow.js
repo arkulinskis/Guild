@@ -50,7 +50,10 @@
     ok(/Good (morning|afternoon|evening), Flow/.test(text('.qb-home .anvil-role-page-title')), 'home: greeting with the first name');
     ok($$('.qb-home .stat').length === 4, 'home: four stat tiles');
     ok(vis($('.qb-home a.continue')) && /^#quiz\//.test($('.qb-home a.continue').getAttribute('href')), 'home: "Start learning" card links to a part');
-    ok($$('.qb-home .seg').length === $$('.qb-home .mod').length, 'home: one segment per module in the path bar');
+    await until(() => $('.qb-home .cg-stage .nd-still .u'), 'rack');
+    ok($$('.qb-home .cg-stage .nd-still .u').length === $$('.qb-home .mod').length, 'home: one rack unit per module');
+    const t0h = text('.cg-read h3'), k = $$('.qb-home .mod').length; $('.cg-next').click(); await sleep(200);
+    ok(k < 2 || text('.cg-read h3') !== t0h, 'rack: the next button moves on, with the plain numbers beside it');
     button(/^Complete$/, '.qb-home').click(); await sleep(400);
     ok(!$$('.qb-home .mod').filter(vis).length && $$('.qb-home .ui-empty').find(vis), 'home: the Complete filter (nothing yet)');
     button(/^All$/, '.qb-home').click(); await sleep(400);
@@ -81,6 +84,10 @@
     await until(() => vis($('.qb-study .back')), 'second answer');
     key('1'); await sleep(300);
     ok(/Finish/.test(text('.qb-study .qhead')), 'card: key 1 = still learning; the button now says Finish');
+    // undo takes the last rating back
+    button(/^Undo$/).click(); await sleep(300);
+    ok(vis($('.qb-study .back')) && !button(/^Undo$/), 'undo: the last card is back with its answer, once');
+    key('1'); await until(() => vis($('.qb-study .reveal')), 'rated again');
     button(/Finish/).click();
     await until(() => vis($('.qb-study .summary-card')), 'summary');
     ok(text('.qb-study .big') === '2', 'summary: 2 cards reviewed');
@@ -92,6 +99,36 @@
     // ---- the daily review has the still-learning card
     await page('#review', () => vis($('.qb-study .intro-card')));
     ok(/Daily review/.test(text('.qb-study .anvil-role-page-title')) && /Start . 1 card/.test((button(/^Start/) || {}).textContent || ''), 'daily review: the card still being learned is due');
+
+    // ---- type my answers
+    { const box = $$('.qb-study .toggle input[type=checkbox]')[1]; if (!box.checked) box.click(); }
+    button(/^Start/).click();
+    await until(() => vis($('.qb-study .typed textarea')), 'answer box');
+    type($('.qb-study .typed textarea'), 'some words <b>x</b>');
+    $('.qb-study .typed textarea').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    await until(() => vis($('.qb-study .cmp-answer')) && $$('.qb-study .cmp-answer mark').length, 'compared');
+    ok(/key word/.test(text('.qb-study .cmp-text')) && !$('.qb-study .cmp-typed span b') && vis($('.qb-study .got')), 'typing: key words marked, the learner still rates');
+    button(/^Stop$/).click(); await until(() => vis($('.qb-study .intro-card')), 'stopped');
+    $$('.qb-study .toggle input[type=checkbox]')[1].click();
+
+    // ---- a rehearsal: five open questions, mark them, the result
+    await page('#rehearse', () => vis($('.cg-reh h1')));
+    { const c = $('.cg-reh input[type=checkbox]'); if (vis(c) && c.checked) c.click(); }
+    button(/^Start 5/).click();
+    await until(() => vis($('.cg-clock')), 'rehearsal runs');
+    for (let i = 0; i < 5; i++) { button(/Next question|Finish and mark/).click(); await sleep(150); }
+    await until(() => $$('.cg-markrow').filter(vis).length === 5, 'marking');
+    ok(button(/Save the result/).disabled, 'rehearsal: five questions, and each needs a mark first');
+    $$('.cg-markrow').forEach((r, i) => r.querySelector(i ? '.m2' : '.m0').click()); await sleep(200);
+    button(/Save the result/).click();
+    await until(() => /4 of 5/.test(text('.cg-score')), 'result');
+    ok(vis(button(/Put 1 card in today/)), 'rehearsal: 4 of 5, one card can go into the daily review');
+
+    // ---- listen and print
+    await page('#listen', () => vis($('.cg-listen .cg-q')));
+    ok(text('.cg-listen .cg-q').length > 5 && button(/^Play$/), 'listen: a card and Play');
+    await page(colHref.replace('#collection/', '#print/'), () => $$('.ps').length);
+    ok($$('.ps .pc').length >= 8 && button(/^Print$/), 'print: sheets of cards');
 
     // ---- Lookup in the header
     $('.qb-header .look').click();
@@ -138,6 +175,12 @@
     $$('.qb-header .guest button')[0].click();
     await until(() => location.hash.startsWith('#auth') && window.UI_READY, 'guest left');
     ok(!vis($('.qb-header')), 'guest: "Sign in or create an account" ends guest mode');
+
+    // ---- a public link opens a module as a guest
+    location.hash = '#try/1';
+    await until(() => location.hash.startsWith('#collection/') && window.UI_READY && vis($('.qb-col .cg-tools')), 'try link');
+    ok(vis($('.qb-header .guest')), 'a #try/1 link opens module 1 as a guest');
+    await GL.signOut();
 
     // ---- unknown addresses go to the front page
     await page('#nowhere', () => true).catch(() => {});

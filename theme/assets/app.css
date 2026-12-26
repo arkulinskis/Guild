@@ -43,7 +43,7 @@
 :root[data-theme="light"] {
   --c-bg: #D9DEE1; --c-surface: #F1F3F4; --c-surface-2: #E4E8EA; --c-well: #FFFFFF;
   --c-ink: #1B1F22; --c-muted: #4B555C; --c-faint: #4B555C; --c-line: #7F888F;
-  --c-brand: #17752C; --c-brand-ink: #FFFFFF; --c-brand-soft: #D3EAD8;
+  --c-brand: #146426; --c-brand-ink: #FFFFFF; --c-brand-soft: #D3EAD8;
   --c-accent: #8F5100; --c-accent-ink: #FFFFFF;
   --c-red: #B3261E; --c-red-soft: #F6DAD7;
   --c-good: #17752C; --c-good-soft: #D3EAD8; --c-warn: #8F5100; --c-warn-soft: #F5E3C8; --c-bad: #B3261E; --c-bad-soft: #F6DAD7;

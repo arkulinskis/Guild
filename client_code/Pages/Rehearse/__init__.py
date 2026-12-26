@@ -76,7 +76,7 @@ class Rehearse(RehearseTemplate):
     def size_click(self, event):
         size = int(event.currentTarget.getAttribute("data-n"))
         if size > self.menu["free_size"] and not self.menu["paid"]:
-            lifetime.offer("Rehearsals of 10 or 20 questions")
+            lifetime.offer("A rehearsal of 10 or 20 questions")
             return
         self.size = size
         self._draw_sizes()
@@ -90,7 +90,7 @@ class Rehearse(RehearseTemplate):
             self.start_button.enabled = True
         if not r["ok"]:
             if r.get("locked"):
-                lifetime.offer("Rehearsals of 10 or 20 questions")
+                lifetime.offer("A rehearsal of 10 or 20 questions")
             else:
                 state.toast(r["error"], "error")
             return

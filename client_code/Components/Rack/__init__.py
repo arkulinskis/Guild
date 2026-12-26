@@ -86,10 +86,8 @@ class Rack(RackTemplate):
         n["r_learned"].textContent = "%d / %d" % (learned, total)
         n["r_due"].textContent = str(due)
         n["r_due_box"].classList.toggle("on", bool(due))
-        n["caption"].textContent = ("Example: a learner after six weeks. Yours starts empty and fills as you study."
-                                    if self._example else "")
-        n["caption"].hidden = not self._example
         if self._example:
+            n["why"].innerHTML = "<strong>Example: a learner after six weeks.</strong> Yours starts empty."
             state.set_attr(self.open_link, "href", router.href("try", m.get("number") or 0))
             n["open_text"].textContent = "Try this module, no account"
         else:

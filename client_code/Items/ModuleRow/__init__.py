@@ -24,6 +24,7 @@ class ModuleRow(ModuleRowTemplate):
         on = min(5, int(hold / 20.0 + .5) or (1 if m.get("started") else 0))  # the same five lamps as the rack
         for i, lamp in enumerate((n["l1"], n["l2"], n["l3"], n["l4"], n["l5"])):
             lamp.className = "on" if i < on else ""
+        n["lamps"].hidden = not m.get("started")
         n["hold"].textContent = "%d%% holding" % hold
         n["count"].textContent = "%d/%d" % (learned, total)
         if m.get("complete"):
