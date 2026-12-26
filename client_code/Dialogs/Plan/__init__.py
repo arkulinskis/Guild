@@ -5,7 +5,7 @@ from anvil import *
 from ._anvil_designer import PlanTemplate
 from ... import state
 
-TRACK_KEYS = ("joining", "officer", "policy", "history", "all")
+TRACK_KEYS = ("basics", "joining", "officer", "policy", "history", "all")
 
 
 class Plan(PlanTemplate):
@@ -23,6 +23,7 @@ class Plan(PlanTemplate):
         by_key = {t.get("key"): t for t in (tracks or [])}
         for key in TRACK_KEYS:
             t = by_key.get(key) or {}
+            getattr(self, "tr_" + key).visible = bool(t)
             n["t_" + key].textContent = t.get("title") or key.title()
             n["w_" + key].textContent = t.get("who") or ""
             cards, mods = t.get("cards") or 0, t.get("modules") or 0

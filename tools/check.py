@@ -8,7 +8,7 @@
      reported but don't fail the check.
   2. node --check on the JavaScript engines in theme/assets.
   3. Asset hashes in anvil.yaml are current (tools/assets.py).
-  4. Server tests (tools/testing/test_server.py, strict Anvil mock).
+  4. Server tests (tools/testing/test_server.py, test_newdawn.py and test_lifetime.py, strict Anvil mock).
   5. The design check (APP_MAKER/tools/design_check.py): printed as a note, never fails the run.
 The CLI: APP_MAKER/vendor/anvil-cli (found automatically), `anvil` on PATH, or ANVIL_CLI=<path>.
 """
@@ -88,6 +88,9 @@ def main():
     r = run([sys.executable, str(ROOT / "tools" / "testing" / "test_server.py")], timeout=600)
     step("server tests: " + (r.stdout.strip().splitlines() or ["?"])[-1], r.returncode == 0 and "ALL OK" in r.stdout,
          (r.stdout + r.stderr)[-3000:])
+    for name in ("test_newdawn.py", "test_lifetime.py"):
+        r = run([sys.executable, str(ROOT / "tools" / "testing" / name)], timeout=600)
+        step("server tests: " + name, r.returncode == 0 and "ALL OK" in r.stdout, (r.stdout + r.stderr)[-3000:])
     design = pathlib.Path(r"C:\Users\arkvi\Documents\CLAUDE\APP_MAKER\tools\design_check.py")
     if design.exists():  # the design kit's source scan (APP_MAKER/design/README.md): reported, never fails the run
         r = run([sys.executable, "-I", str(design), str(ROOT), "--summary"])

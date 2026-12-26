@@ -22,10 +22,10 @@ def finish_day(days):
 
 
 class Home(HomeTemplate):
-    """#home (Operate): the greeting, four stat tiles (the streak with its shields), the mission plan card (track,
-    target date, readiness bar, daily pace; Dialogs/Plan), the "continue" card (due reviews first, a "welcome back"
-    light day after a break or a pile-up, else the next part with new cards in the track's order), the learning path
-    (a segment per module, a filter remembered on this device incl. "My track", one row per module) and the last five
+    """#home (Operate): the greeting with the "continue" action (due reviews first, a "welcome back" light day after
+    a break or a pile-up, else the next part with new cards in the track's order), four readouts (the streak with its
+    shields), the module rack (Components/Rack), the mission plan (track, target date, readiness bar, daily pace;
+    Dialogs/Plan), the reviews of the coming week, other ways to study, the learning path (a filter remembered on this device incl. "My track", one row per module) and the last five
     sessions. Data: get_home (or guest_get_home)."""
 
     def __init__(self, args=(), **properties):
@@ -103,13 +103,24 @@ class Home(HomeTemplate):
 
         # the learning path
         n["n_modules"].textContent = state.plural(total, "module")
-        self.path_top.visible = bool(mods)
-        n["path_big"].textContent = "%d of %d" % (done, total)
-        n["path_sub"].textContent = "modules complete · %d started" % (st.get("modules_started") or 0)
-        self.seg_panel.items = [{"pct": 100 if m.get("complete") else self._pct(m), "done": bool(m.get("complete"))} for m in mods]
+        self.rack_section.visible = bool(mods)
+        self.rack.load(mods, d.get("suggest"))
+        self._draw_week()
+        tough = st.get("tough") or 0
+        self.tough_link.visible = bool(tough)
+        n["tough_t"].textContent = state.plural(tough, "tough card")
         self._draw_modules()
         self.recent_section.visible = bool(recent)
         self.recent_panel.items = recent
+
+    def _draw_week(self):
+        week = self.data.get("week") or []
+        self.week_section.visible = any(week)
+        top, today = max(week + [1]), datetime.date.today().weekday()
+        self.dom_nodes["week"].innerHTML = "".join(
+            '<li%s><b>%d</b><i style="height:%dpx"></i><span>%s</span></li>' % (
+                ' class="now"' if i == 0 else "", c, max(2, int(round(76.0 * c / top))), "Today" if i == 0 else WEEKDAYS[(today + i) % 7][:3])
+            for i, c in enumerate(week))
 
     # ---- mission plan
     def _draw_plan(self):
@@ -178,10 +189,6 @@ class Home(HomeTemplate):
     def _track_on(self):
         p = self.data.get("plan") or {}
         return bool(p.get("track")) and p.get("track") != "all"
-
-    @staticmethod
-    def _pct(m):
-        return int(round(100.0 * (m.get("learned") or 0) / m["card_count"])) if m.get("card_count") else 0
 
     def _draw_modules(self):
         mods = (self.data.get("collections") or [])

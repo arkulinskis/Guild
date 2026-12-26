@@ -22,4 +22,6 @@ elif state.guest_tab():
         state.set_me(anvil.server.call("start_guest", state.today()))
     except Exception:
         state.set_me(None)
+from . import lifetime  # one-time unlock: free until the App Secret stripe_secret_key is set
+lifetime.handle_return()
 router.start()

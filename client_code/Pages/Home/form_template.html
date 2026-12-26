@@ -1,48 +1,71 @@
 <anvil-form layout="CAF_Guide.Layouts.Shell">
   <anvil-block slot="content">
     <div class="ui-wrap qb-home kit-in">
-      <div class="hero">
-        <anvil-component type="Label" name="greeting" prop:role='["page-title"]'></anvil-component>
-        <anvil-component type="Label" name="lead" prop:role='["lead"]'></anvil-component>
+      <div class="hm-top">
+        <div class="hero">
+          <anvil-component type="Label" name="greeting" prop:role='["page-title"]'></anvil-component>
+          <anvil-component type="Label" name="lead" prop:role='["lead"]'></anvil-component>
+        </div>
+        <div>
+          <a class="continue" href="#review" anvil:name="cont_link">
+            <span class="ico" aria-hidden="true"><i class="ic" anvil:dom-node="cont_icon"></i></span>
+            <span class="body"><strong anvil:dom-node="cont_title"></strong><span class="meta" anvil:dom-node="cont_meta"></span></span>
+            <span class="badge" anvil:dom-node="cont_badge"></span>
+          </a>
+          <div class="continue calm" anvil:name="calm_box">
+            <span class="ico" aria-hidden="true"><i class="ic ic-check"></i></span>
+            <span class="body"><strong>All caught up: nothing is due right now.</strong><span class="meta" anvil:dom-node="calm_next"></span></span>
+          </div>
+        </div>
       </div>
-
       <div class="stats">
-        <div class="ui-card stat"><div class="v"><span anvil:dom-node="s_done"></span><span class="of" anvil:dom-node="s_done_of"></span></div><div class="k">modules complete</div></div>
-        <div class="ui-card stat"><div class="v"><span anvil:dom-node="s_learned"></span><span class="of" anvil:dom-node="s_learned_of"></span></div><div class="k">cards learned</div></div>
-        <div class="ui-card stat"><div class="v"><span anvil:dom-node="s_due"></span></div><div class="k">due today</div></div>
-        <div class="ui-card stat"><div class="v"><span anvil:dom-node="s_streak"></span><span class="shields" anvil:dom-node="s_shields"><i class="ic ic-shield" aria-hidden="true"></i><span anvil:dom-node="s_shield_n"></span></span></div><div class="k">day streak</div></div>
+        <div class="stat"><div class="v"><span anvil:dom-node="s_done"></span><span class="of" anvil:dom-node="s_done_of"></span></div><div class="k">modules complete</div></div>
+        <div class="stat"><div class="v"><span anvil:dom-node="s_learned"></span><span class="of" anvil:dom-node="s_learned_of"></span></div><div class="k">cards learned</div></div>
+        <div class="stat"><div class="v"><span anvil:dom-node="s_due"></span></div><div class="k">due today</div></div>
+        <div class="stat"><div class="v"><span anvil:dom-node="s_streak"></span><span class="shields" anvil:dom-node="s_shields"><i class="ic ic-shield" aria-hidden="true"></i><span anvil:dom-node="s_shield_n"></span></span></div><div class="k">day streak</div></div>
       </div>
       <p class="ui-hint shield-hint" anvil:dom-node="shield_hint"><i class="ic ic-shield" aria-hidden="true"></i> Every 7 days in a row earns a shield (max 2). A shield covers a missed day.</p>
 
-      <div class="ui-card plan-card plan-empty" anvil:name="plan_empty">
-        <span class="ico" aria-hidden="true"><i class="ic ic-calendar"></i></span>
-        <span class="body"><strong>What are you studying for?</strong><span class="meta">Choose a track (joining soon, officer and planning, defence policy, history) and add a date if you have one. You get a daily pace and a readiness bar.</span></span>
-        <anvil-component type="Button" name="plan_choose" prop:text="Choose a track" prop:role='["btn", "btn-sm"]'></anvil-component>
-      </div>
-      <section class="ui-card plan-card" anvil:name="plan_box" aria-labelledby="qb-plan-h">
-        <div class="plan-top">
-          <span class="ico" aria-hidden="true"><i class="ic ic-calendar"></i></span>
-          <div class="body"><h2 id="qb-plan-h" anvil:dom-node="plan_title"></h2><span class="meta" anvil:dom-node="plan_when"></span></div>
-          <div class="pct"><b anvil:dom-node="plan_pct"></b><span>ready</span></div>
-          <anvil-component type="Button" name="plan_change" prop:text="Change" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component>
-        </div>
-        <div class="plan-bar" aria-hidden="true"><span class="r" anvil:dom-node="bar_r"></span><span class="s" anvil:dom-node="bar_s"></span><span class="n" anvil:dom-node="bar_n"></span></div>
-        <div class="plan-legend">
-          <span class="k r"><i aria-hidden="true"></i>Ready <b anvil:dom-node="lg_r"></b></span>
-          <span class="k s"><i aria-hidden="true"></i>Shaky <b anvil:dom-node="lg_s"></b></span>
-          <span class="k n"><i aria-hidden="true"></i>Not started <b anvil:dom-node="lg_n"></b></span>
-        </div>
-        <p class="plan-pace" anvil:dom-node="plan_pace"></p>
+
+      <section class="hm-rack" anvil:name="rack_section" aria-labelledby="qb-rack-h">
+        <h2 id="qb-rack-h">What to study next</h2>
+        <anvil-component type="CAF_Guide.Components.Rack" name="rack"></anvil-component>
       </section>
 
-      <a class="ui-card continue" href="#review" anvil:name="cont_link">
-        <span class="ico" aria-hidden="true"><i class="ic" anvil:dom-node="cont_icon"></i></span>
-        <span class="body"><strong anvil:dom-node="cont_title"></strong><span class="meta" anvil:dom-node="cont_meta"></span></span>
-        <span class="badge" anvil:dom-node="cont_badge"></span>
-      </a>
-      <div class="ui-card continue calm" anvil:name="calm_box">
-        <span class="ico" aria-hidden="true"><i class="ic ic-check"></i></span>
-        <span class="body"><strong>All caught up: nothing is due right now.</strong><span class="meta" anvil:dom-node="calm_next"></span></span>
+      <div class="hm-two">
+        <div>
+          <div class="plan-card plan-empty" anvil:name="plan_empty">
+            <span class="ico" aria-hidden="true"><i class="ic ic-calendar"></i></span>
+            <span class="body"><strong>What are you studying for?</strong><span class="meta">Choose a track (joining soon, officer and planning, defence policy, history) and add a date if you have one. You get a daily pace and a readiness bar.</span></span>
+            <anvil-component type="Button" name="plan_choose" prop:text="Choose a track" prop:role='["btn", "btn-sm"]'></anvil-component>
+          </div>
+          <section class="plan-card" anvil:name="plan_box" aria-labelledby="qb-plan-h">
+            <div class="plan-top">
+              <span class="ico" aria-hidden="true"><i class="ic ic-calendar"></i></span>
+              <div class="body"><h2 id="qb-plan-h" anvil:dom-node="plan_title"></h2><span class="meta" anvil:dom-node="plan_when"></span></div>
+              <div class="pct"><b anvil:dom-node="plan_pct"></b><span>ready</span></div>
+              <anvil-component type="Button" name="plan_change" prop:text="Change" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component>
+            </div>
+            <div class="plan-bar" aria-hidden="true"><span class="r" anvil:dom-node="bar_r"></span><span class="s" anvil:dom-node="bar_s"></span><span class="n" anvil:dom-node="bar_n"></span></div>
+            <div class="plan-legend">
+              <span class="k r"><i aria-hidden="true"></i>Ready <b anvil:dom-node="lg_r"></b></span>
+              <span class="k s"><i aria-hidden="true"></i>Shaky <b anvil:dom-node="lg_s"></b></span>
+              <span class="k n"><i aria-hidden="true"></i>Not started <b anvil:dom-node="lg_n"></b></span>
+            </div>
+            <p class="plan-pace" anvil:dom-node="plan_pace"></p>
+          </section>
+        </div>
+        <div>
+          <section anvil:name="week_section" aria-labelledby="qb-week-h">
+            <h2 id="qb-week-h">Reviews this week</h2>
+            <ol class="cg-week" anvil:dom-node="week"></ol>
+          </section>
+          <nav class="cg-ways nd-rows" aria-label="Other ways to study">
+            <a href="#rehearse"><i class="ic ic-clock"></i><span><strong>Rehearsal</strong><small>Open questions against the clock, answers at the end</small></span></a>
+            <a href="#listen"><i class="ic ic-volume"></i><span><strong>Listen</strong><small>Hands-free: a question, a pause, the answer</small></span></a>
+            <a href="#tough" anvil:name="tough_link"><i class="ic ic-refresh"></i><span><strong anvil:dom-node="tough_t"></strong><small>Missed three times or more, worst first</small></span></a>
+          </nav>
+        </div>
       </div>
 
       <section>
@@ -57,17 +80,7 @@
             <button type="button" data-f="done" anvil:name="f_done" anvil:on-dom:click="self.filter_click">Complete</button>
           </div>
         </div>
-        <div class="ui-card path-top" anvil:name="path_top">
-          <div class="ui-row">
-            <span class="big" anvil:dom-node="path_big"></span>
-            <span class="muted" anvil:dom-node="path_sub"></span>
-            <span class="ui-spacer"></span>
-            <span class="muted small">A module is complete when every card has been marked "Got it".</span>
-          </div>
-          <div aria-hidden="true">
-            <anvil-component type="RepeatingPanel" name="seg_panel" prop:item_template="CAF_Guide.Items.Seg" prop:role='["segbar"]'></anvil-component>
-          </div>
-        </div>
+        <p class="ui-hint cg-pathhint">A module is complete when every card has been marked "Got it".</p>
         <anvil-component type="RepeatingPanel" name="modules_panel" prop:item_template="CAF_Guide.Items.ModuleRow" prop:role='["modules"]'></anvil-component>
         <div class="ui-empty" anvil:name="no_modules"><h3>No modules yet</h3><p>Once the learning modules are imported they will show up here.</p></div>
         <div class="ui-empty" anvil:name="no_match">Nothing in this view.</div>
@@ -75,7 +88,7 @@
 
       <section anvil:name="recent_section">
         <div class="sechead"><h2>Recent sessions</h2></div>
-        <div class="ui-card recent">
+        <div class="recent">
           <anvil-component type="RepeatingPanel" name="recent_panel" prop:item_template="CAF_Guide.Items.SessionRow"></anvil-component>
         </div>
       </section>

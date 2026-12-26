@@ -17,4 +17,5 @@ class HistoryRow(HistoryRowTemplate):
         n["when"].textContent = state.fmt_date(h.get("finished"))
         n["count"].textContent = "%d reviewed" % (h.get("reviewed") or 0)
         n["again"].className = "badge " + ("warn" if h.get("again") else "good")
-        n["again"].textContent = ("%d still learning" % h["again"]) if h.get("again") else "all got it"
+        left = "%d to work on" if h.get("kind") == "rehearsal" else "%d still learning"
+        n["again"].textContent = (left % h["again"]) if h.get("again") else "all got it"

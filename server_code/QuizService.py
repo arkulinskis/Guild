@@ -34,6 +34,9 @@ GUEST_SESSION_CAP = 30                    # most guest sessions it moves
 
 # Mission plan tracks: module numbers (collections.position) in study order; missing numbers are skipped.
 TRACKS = [
+    {"key": "basics", "title": "First week basics",
+     "who": "A short start: the phonetic alphabet, the 24-hour clock, the ethos, who leads the CAF, then the ranks.",
+     "modules": [39, 16]},
     {"key": "joining", "title": "Joining soon",
      "who": "Applicants and new recruits: joining and BMQ, ranks, abbreviations, the services, the ethos, military law and slang before the interview and BMQ.",
      "modules": [31, 16, 10, 1, 33, 34, 35, 36, 8, 32, 17, 37, 38, 4, 5, 7, 20]},
@@ -52,6 +55,11 @@ TRACKS = [
 TRACK_KEYS = [t["key"] for t in TRACKS]
 PLAN_LABELS = ["BMQ start", "Recruiting interview", "Course", "Exam", "Own goal"]
 PLAN_MAX_DAYS = 730
+TOUGH_LAPSES = 3                          # missed this often and still below box 3: a "tough card" with its own drill
+TOUGH_BOX = 3
+# How well a card holds, by box, for the rack on Home (0-1). A card overdue by more than its own gap counts one box lower.
+BOX_HOLD = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.0]
+LAST_RATE = "last_rate"                   # anvil.server.session: the card before its latest rating, for "Undo"
 
 
 # ---------------------------------------------------------------- helpers
@@ -213,6 +221,8 @@ class _GuestSession(object):
         if key == "quiz":
             return app_tables.quizzes.get_by_id(d["quiz_id"]) if d.get("quiz_id") else None
         if key == "ratings":
+            if d.get("kind"):
+                return dict(d.get("extra") or {}, kind=d["kind"])
             return {"module": d["module"]} if d.get("module") else []
         if key == "finished":
             return datetime.fromisoformat(d["finished"])
@@ -322,6 +332,7 @@ def _clean_kept(kept, today):
                 fin = now
             sessions.append({"quiz_id": str(d["quiz_id"]) if d.get("quiz_id") else None,
                              "module": str(d["module"]) if d.get("module") else None, "finished": fin.isoformat(),
+                             "kind": d.get("kind") if d.get("kind") in SESSION_KINDS else None,
                              "reviewed": min(max(0, int(d.get("reviewed") or 0)), 500),
                              "got": min(max(0, int(d.get("got") or 0)), 500),
                              "again": min(max(0, int(d.get("again") or 0)), 500)})
@@ -396,7 +407,8 @@ def _claim(user, data, today):
         app_tables.sessions.add_row(user=user, quiz=qz, finished=datetime.fromisoformat(d["finished"]),
                                     reviewed=int(d.get("reviewed") or 0), got=int(d.get("got") or 0),
                                     again=int(d.get("again") or 0), xp=0,
-                                    ratings={"module": d.get("module"), "from_guest": True, "guest_id": gid})
+                                    ratings=dict(d.get("extra") or {}, module=d.get("module"), kind=d.get("kind"),
+                                                 from_guest=True, guest_id=gid))
         n_sessions += 1
     g_last = date.fromisoformat(data["last_active"]) if data.get("last_active") else None
     last, streak = _merge_streak(user["last_active"], user["streak"] or 0, g_last, int(data.get("streak") or 0))
@@ -461,10 +473,22 @@ def _states(user):
     return {s["question"].get_id(): s for s in app_tables.card_state.search(user=user) if s["question"] is not None}
 
 
+def _hold(s, today):
+    """How well one card holds, 0 to 1 (see BOX_HOLD)."""
+    box = min(max(int(s["box"] or 0), 0), len(BOX_HOLD) - 1)
+    if box and s["due"] is not None and (today - s["due"]).days > BOX_INTERVALS[box]:
+        box -= 1
+    return BOX_HOLD[box]
+
+
+def _is_tough(s):
+    return (s["lapses"] or 0) >= TOUGH_LAPSES and (s["box"] or 0) < TOUGH_BOX
+
+
 def _quiz_counts(quizzes, states, today):
     """Per quiz: total cards, learned (last rating "Got it"), due now, new (never seen), mastered."""
     counts = {q.get_id(): {"total": q["card_count"] or 0, "seen": 0, "learned": 0, "due": 0, "mastered": 0,
-                           "ready": 0, "next_due": None, "last": None} for q in quizzes}
+                           "ready": 0, "hold": 0.0, "tough": 0, "next_due": None, "last": None} for q in quizzes}
     for s in states.values():
         c = counts.get(s["quiz"].get_id()) if s["quiz"] is not None else None
         if c is None:
@@ -476,6 +500,9 @@ def _quiz_counts(quizzes, states, today):
             c["mastered"] += 1
         if (s["box"] or 0) >= 2:
             c["ready"] += 1
+        c["hold"] += _hold(s, today)
+        if _is_tough(s):
+            c["tough"] += 1
         if s["due"] is None or s["due"] <= today:
             c["due"] += 1
         elif c["next_due"] is None or s["due"] < c["next_due"]:
@@ -507,8 +534,13 @@ def _collection_summaries(quizzes, counts):
             "learned": learned, "due": sum(c["due"] for c in cs), "mastered": sum(c["mastered"] for c in cs),
             "new": sum(c["new"] for c in cs), "started": any(c["seen"] for c in cs),
             "complete": total > 0 and learned >= total, "source": _source_url(items),
+            "ready": sum(c["ready"] for c in cs), "tough": sum(c["tough"] for c in cs),
+            "hold": int(round(100.0 * sum(c["hold"] for c in cs) / total)) if total else 0,
         })
     return out
+
+
+SESSION_KINDS = {"tough": "Tough cards", "rehearsal": "Rehearsal"}  # sessions.ratings = {"kind": ...}
 
 
 def _session_dict(row):
@@ -518,6 +550,9 @@ def _session_dict(row):
     module = row["ratings"].get("module") if isinstance(row["ratings"], dict) else None
     removed = row["ratings"].get("removed") if isinstance(row["ratings"], dict) else None
     col_title = None
+    kind = row["ratings"].get("kind") if isinstance(row["ratings"], dict) else None
+    if quiz is None and kind in SESSION_KINDS:
+        title = SESSION_KINDS[kind]
     if quiz is None and module:
         col = app_tables.collections.get_by_id(module)
         title = "Whole module" if col else title
@@ -526,7 +561,7 @@ def _session_dict(row):
     if quiz is None and removed:  # its part was deleted by an admin
         title, col_title = removed.get("title") or "Removed part", removed.get("module") or "Removed module"
     return {
-        "quiz_id": quiz.get_id() if quiz else None,
+        "quiz_id": quiz.get_id() if quiz else None, "kind": kind,
         "collection_id": col.get_id() if (col and module) else None,
         "title": title,
         "collection_title": col_title or (col["title"] if col else "All collections"),
@@ -535,9 +570,10 @@ def _session_dict(row):
     }
 
 
-def _card_dict(q, state, quiz_titles=None):
+def _card_dict(q, state, quiz_titles=None, today=None):
     d = {"id": q.get_id(), "text": q["text"], "answer": q["answer"] or "", "explanation": q["explanation"] or "",
-         "concept": q["concept"] or "", "box": (state["box"] or 0) if state else 0, "is_new": state is None}
+         "concept": q["concept"] or "", "box": (state["box"] or 0) if state else 0, "is_new": state is None,
+         "due": state is None or today is None or state["due"] is None or state["due"] <= today}
     if quiz_titles is not None:
         d["quiz_title"] = quiz_titles.get(q["quiz"].get_id(), "")
     return d
@@ -653,14 +689,39 @@ def _plan_info(plan, quizzes, counts, today):
 
 
 def _tracks_menu(quizzes):
-    """The five tracks for the plan dialog, with the cards and modules each holds in this app right now."""
+    """The tracks for the plan dialog, with the cards and modules each holds in this app right now. "First week basics"
+    appears once its own module (39) has been added."""
     out = []
     for t in TRACKS:
         tq = _track_quizzes(quizzes, t["key"])
+        if t["key"] == "basics" and not any(q["collection"]["position"] == 39 for q in tq):
+            continue
         out.append({"key": t["key"], "title": t["title"], "who": t["who"],
                     "cards": sum(q["card_count"] or 0 for q in tq),
                     "modules": len({q["collection"].get_id() for q in tq})})
     return out
+
+
+def _suggest(collections, plan):
+    """The module to pull next, and why: most cards due; else a started one that holds worst; else the next new one
+    (in the track's order when there is a plan). {"id", "why"} or None."""
+    order = _track(plan["track"])["modules"] if plan else None
+    ranked = sorted([c for c in collections if not order or c["number"] in order],
+                    key=lambda c: order.index(c["number"]) if order else 0) or collections
+    due = [c for c in collections if c["due"]]
+    if due:
+        c = max(due, key=lambda c: c["due"])
+        return {"id": c["id"], "why": "due"}
+    open_ = [c for c in ranked if c["started"] and c["new"]]
+    if open_:
+        return {"id": open_[0]["id"], "why": "started"}
+    fresh = [c for c in ranked if not c["started"]]
+    if fresh:
+        return {"id": fresh[0]["id"], "why": "new"}
+    if collections:
+        c = min(collections, key=lambda c: c["hold"])
+        return {"id": c["id"], "why": "weakest"}
+    return None
 
 
 # ---------------------------------------------------------------- pages
@@ -694,7 +755,14 @@ def _get_home(user, today=None):
     next_due = min((c["next_due"] for c in counts.values() if c["next_due"]), default=None)
 
     recent = [_session_dict(r) for r in _sessions(user)[:5]]
+    week = [0] * 7  # reviews waiting today (overdue ones included) and coming up on the next six days
+    for s in states.values():
+        if s["quiz"] is not None and s["quiz"].get_id() in live:
+            days = (s["due"] - today).days if s["due"] is not None else 0
+            if days < 7:
+                week[max(0, days)] += 1
     return {
+        "week": week, "suggest": _suggest(collections, plan),
         "me": _me_dict(user, today),
         "stats": {
             "learned": sum(c["learned"] for c in counts.values()),
@@ -703,6 +771,7 @@ def _get_home(user, today=None):
             "mastered": sum(c["mastered"] for c in counts.values()),
             "modules_total": len(collections), "modules_complete": sum(1 for c in collections if c["complete"]),
             "modules_started": sum(1 for c in collections if c["started"]),
+            "tough": sum(c["tough"] for c in counts.values()),
             "xp": user["xp"] or 0, "streak": _current_streak(user, today),
         },
         "continue": cont,
@@ -742,7 +811,8 @@ def _get_study(user, quiz_id=None, scope="due", today=None, collection_id=None):
 
     quiz_id given:       that quiz (part). scope "due" = due + new cards, "all" = every card (study ahead).
     collection_id given: every part of that module, in order.
-    neither:             daily review = due cards from every published quiz (no new cards).
+    neither:             daily review = due cards from every published quiz (no new cards);
+                         scope "tough" = the cards missed most often, due or not (worst first).
     """
     today = _client_today(today)
     states = _states(user)
@@ -773,20 +843,25 @@ def _get_study(user, quiz_id=None, scope="due", today=None, collection_id=None):
         quizzes = _published_quizzes()
         live = {q.get_id() for q in quizzes}
         cards = [s["question"] for s in states.values()
-                 if s["quiz"] is not None and s["quiz"].get_id() in live and (s["due"] is None or s["due"] <= today)]
+                 if s["quiz"] is not None and s["quiz"].get_id() in live
+                 and (_is_tough(s) if scope == "tough" else (s["due"] is None or s["due"] <= today))]
         cards = [q for q in cards if q is not None]  # a guest's card may have been deleted by an admin
         info = {"id": None, "title": "Daily review", "description": "Due cards from all your modules.",
                 "collection_id": None, "collection_title": "Home"}
+        if scope == "tough":
+            info.update(title="Tough cards", description="The cards you have missed %d times or more, worst first." % TOUGH_LAPSES)
 
     def is_due(q):
         s = states.get(q.get_id())
         return s is None or s["due"] is None or s["due"] <= today
 
-    if scope != "all":
+    if scope not in ("all", "tough"):
         cards = [q for q in cards if is_due(q)]
     # Due reviews first (most overdue first), then new cards in their quiz order.
     far = date.max
     reviews = sorted((q for q in cards if q.get_id() in states), key=lambda q: states[q.get_id()]["due"] or far)
+    if scope == "tough":
+        reviews.sort(key=lambda q: -(states[q.get_id()]["lapses"] or 0))
     new = [q for q in cards if q.get_id() not in states]
     chosen = (reviews + new)[:SESSION_LIMIT]
 
@@ -798,7 +873,7 @@ def _get_study(user, quiz_id=None, scope="due", today=None, collection_id=None):
         titles = None
     return {
         "quiz": info, "scope": scope,
-        "cards": [_card_dict(q, states.get(q.get_id()), titles) for q in chosen],
+        "cards": [_card_dict(q, states.get(q.get_id()), titles, today) for q in chosen],
         "counts": dict(total, next_due=_iso(next_due), limit=SESSION_LIMIT),
     }
 
@@ -821,6 +896,7 @@ def _rate_card(user, question_id, knew, today=None):
     else:
         box, due = 0, today
     fields = dict(box=box, due=due, last_reviewed=_now())
+    _remember_rating(user, q.get_id(), old if _is_guest(user) else state)
     if _is_guest(user):
         reviews, lapses = (old[3], old[4]) if old else (0, 0)
         user.data["cards"][q.get_id()] = [q["quiz"].get_id() if q["quiz"] else None, box, due.isoformat(),
@@ -834,7 +910,43 @@ def _rate_card(user, question_id, knew, today=None):
     return {"box": box, "due": _iso(due)}
 
 
-def _finish_session(user, quiz_id, ratings, today=None, collection_id=None):
+def _remember_rating(user, question_id, before):
+    """Keep the card as it was before this rating in the browser session, so one slip can be undone."""
+    if before is not None and not _is_guest(user):
+        before = [None, before["box"], _iso(before["due"]), before["reviews"], before["lapses"], _iso(before["last_reviewed"])]
+    anvil.server.session[LAST_RATE] = {"who": user.data["id"] if _is_guest(user) else user.get_id(), "card": question_id,
+                                       "before": before}
+
+
+def _forget_rating():
+    anvil.server.session[LAST_RATE] = None
+
+
+def _undo_rating(user, question_id):
+    """Put the card back as it was before its latest rating. Only the very last rating of this browser session."""
+    last = anvil.server.session.get(LAST_RATE)
+    who = user.data["id"] if _is_guest(user) else user.get_id()
+    if not isinstance(last, dict) or last.get("who") != who or last.get("card") != question_id:
+        return {"ok": False, "error": "That rating can no longer be undone."}
+    before = last.get("before")
+    if _is_guest(user):
+        if before is None:
+            user.data["cards"].pop(question_id, None)
+        else:
+            user.data["cards"][question_id] = before
+        user.save()
+    else:
+        row = app_tables.card_state.get(user=user, question=app_tables.questions.get_by_id(question_id))
+        if row is not None and before is None:
+            row.delete()
+        elif row is not None:
+            row.update(box=before[1], due=date.fromisoformat(before[2]) if before[2] else None, reviews=before[3],
+                       lapses=before[4], last_reviewed=datetime.fromisoformat(before[5]) if before[5] else None)
+    anvil.server.session[LAST_RATE] = None
+    return {"ok": True, "box": before[1] if before else 0}
+
+
+def _finish_session(user, quiz_id, ratings, today=None, collection_id=None, kind=None, extra=None):
     """Record a finished session (ratings were already saved one by one) and award XP + streak."""
     today = _client_today(today)
     ratings = [r for r in (ratings or []) if isinstance(r, dict) and r.get("question_id")]
@@ -869,10 +981,13 @@ def _finish_session(user, quiz_id, ratings, today=None, collection_id=None):
     if _is_guest(user):
         user.data["sessions"] = (user.data["sessions"] + [{
             "quiz_id": qz.get_id() if qz else None, "module": collection_id if (collection_id and not qz) else None,
-            "finished": _now().isoformat(), "reviewed": len(cards), "got": got, "again": again}])[-HISTORY_LIMIT:]
+            "finished": _now().isoformat(), "reviewed": len(cards), "got": got, "again": again,
+            "kind": kind if kind in SESSION_KINDS else None, "extra": extra}])[-HISTORY_LIMIT:]
         user.save()
     else:
         stored = {"module": collection_id, "ratings": ratings[:500]} if (collection_id and not qz) else ratings[:500]
+        if kind in SESSION_KINDS:
+            stored = dict(extra or {}, kind=kind, ratings=ratings[:500])
         app_tables.sessions.add_row(user=user, quiz=qz, finished=_now(), reviewed=len(cards), got=got, again=again,
                                     xp=xp, ratings=stored)
 
@@ -985,13 +1100,24 @@ def guest_rate_card(question_id, knew, today=None):
 
 @anvil.server.callable(require_user=True)
 @tables.in_transaction
-def finish_session(quiz_id, ratings, today=None, collection_id=None):
-    return _finish_session(_user(), quiz_id, ratings, today, collection_id)
+def finish_session(quiz_id, ratings, today=None, collection_id=None, kind=None):
+    return _finish_session(_user(), quiz_id, ratings, today, collection_id, kind if kind == "tough" else None)
 
 
 @anvil.server.callable
-def guest_finish_session(quiz_id, ratings, today=None, collection_id=None):
-    return _finish_session(_guest(), quiz_id, ratings, today, collection_id)
+def guest_finish_session(quiz_id, ratings, today=None, collection_id=None, kind=None):
+    return _finish_session(_guest(), quiz_id, ratings, today, collection_id, kind if kind == "tough" else None)
+
+
+@anvil.server.callable(require_user=True)
+@tables.in_transaction
+def undo_rating(question_id):
+    return _undo_rating(_user(), question_id)
+
+
+@anvil.server.callable
+def guest_undo_rating(question_id):
+    return _undo_rating(_guest(), question_id)
 
 
 @anvil.server.callable(require_user=True)

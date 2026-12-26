@@ -5,7 +5,7 @@ import anvil.js
 from anvil.js import window
 
 from ._anvil_designer import ShellTemplate
-from ... import auth, router, state
+from ... import auth, lifetime, router, state
 
 _ACRONYMS: dict = {"rows": None, "mods": {}}
 
@@ -90,6 +90,7 @@ class Shell(ShellTemplate):
         self.menu_name.text = me.get("display_name") or ""
         self.menu_email.text = "Guest · not saved to an account yet" if guest else (me.get("email") or "")
         self.admin_link.visible = bool(me.get("is_admin"))
+        self.lifetime_link.visible = lifetime.gate_on()
         n["sign_out_text"].textContent = "Exit guest mode" if guest else "Sign out"
 
     # ---- account menu
@@ -100,6 +101,10 @@ class Shell(ShellTemplate):
     def me_click(self, event):
         self._open_lookup(False)
         self._open_menu(not self.menu.visible)
+
+    def lifetime_click(self, event):
+        self._open_menu(False)
+        lifetime.offer()
 
     def feedback_click(self, event):
         self._open_menu(False)

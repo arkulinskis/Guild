@@ -1,0 +1,38 @@
+<anvil-form layout="CAF_Guide.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap cg-page cg-listen">
+      <div class="ui-narrow">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="#home"><i class="ic ic-back"></i> Learning path</a></nav>
+        <div anvil:name="found">
+          <h1>Listen</h1>
+          <p class="cg-lead"><strong anvil:dom-node="src"></strong>. Each question is read out, you answer in the pause, then you hear the answer. Dates don't change: rate cards in a study session.</p>
+          <div class="cg-deckhead"><span anvil:dom-node="count"></span><span class="cg-phase" anvil:dom-node="phase"></span></div>
+          <p class="cg-q" anvil:dom-node="q"></p>
+          <p class="cg-a" anvil:dom-node="a"></p>
+          <div anvil:name="controls">
+            <div class="ui-row cg-go">
+              <button type="button" class="ui-btn icon" aria-label="Previous card" anvil:name="back_button" anvil:on-dom:click="self.back_click"><i class="ic ic-back"></i></button>
+              <anvil-component type="Button" name="play_button" prop:text="Play" prop:role='["btn", "btn-primary", "btn-lg"]'></anvil-component>
+              <button type="button" class="ui-btn icon cg-next" aria-label="Next card" anvil:name="next_button" anvil:on-dom:click="self.next_click"><i class="ic ic-back"></i></button>
+            </div>
+            <div class="cg-opts">
+              <span id="cg-gap">Seconds to answer</span>
+              <div class="ui-seg" role="group" aria-labelledby="cg-gap">
+                <button type="button" data-s="3" anvil:name="g3" anvil:on-dom:click="self.gap_click">3</button>
+                <button type="button" data-s="6" anvil:name="g6" anvil:on-dom:click="self.gap_click">6</button>
+                <button type="button" data-s="10" anvil:name="g10" anvil:on-dom:click="self.gap_click">10</button>
+              </div>
+            </div>
+            <p class="muted small">Uses the voice built into your device or browser. <span anvil:dom-node="voice"></span></p>
+          </div>
+          <p class="ui-note" anvil:name="unsupported">This browser can't read text aloud. Try a current version of Chrome, Edge, Safari or Firefox.</p>
+          <div class="ui-row cg-more">
+            <span class="muted" anvil:dom-node="more">5 cards at a time are free. Lifetime access plays up to 40.</span>
+            <anvil-component type="Button" name="more_button" prop:text="See lifetime access" prop:role='["btn", "btn-sm"]'></anvil-component>
+          </div>
+        </div>
+        <div class="ui-empty" anvil:name="missing"><h1>Nothing to play here</h1><p>This module may have been removed or hidden.</p><a class="ui-btn primary" href="#home">Back to the learning path</a></div>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

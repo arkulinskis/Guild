@@ -27,7 +27,11 @@
               </ol>
               <div class="toggle">
                 <anvil-component type="CheckBox" name="shuffle_box" prop:text="Shuffle cards"></anvil-component>
-                <p class="ui-hint">Mix up the order instead of following the quiz.</p>
+                <p class="ui-hint">Mix up the order instead of following the module.</p>
+              </div>
+              <div class="toggle">
+                <anvil-component type="CheckBox" name="type_box" prop:text="Type my answers"></anvil-component>
+                <p class="ui-hint">Write each answer before you see it. The key words you named are marked, you rate the card, and nothing you type is saved.</p>
               </div>
               <div class="size-row" anvil:name="size_row">
                 <span class="muted small" id="qb-size-l">Cards this session</span>
@@ -47,7 +51,7 @@
             <div anvil:name="caught_up">
               <div class="ui-row caught">
                 <div class="done-ico" aria-hidden="true"><i class="ic ic-check"></i></div>
-                <div><h2>All caught up</h2><div class="muted" anvil:dom-node="next_text"></div></div>
+                <div><h2 anvil:dom-node="caught_h">All caught up</h2><div class="muted" anvil:dom-node="next_text"></div></div>
               </div>
               <div class="ui-row">
                 <anvil-component type="Button" name="all_button" prop:text="Study all anyway" prop:role='["btn", "btn-primary"]'></anvil-component>
@@ -61,7 +65,7 @@
         <div anvil:name="card_view">
           <div class="qhead">
             <anvil-component type="Button" name="stop_button" prop:text="Stop" prop:role='["btn", "btn-ghost", "btn-sm", "ic-x"]'></anvil-component>
-            <span class="title" anvil:dom-node="q_title"></span><span class="ui-spacer"></span><span anvil:dom-node="left"></span>
+            <span class="title" anvil:dom-node="q_title"></span><span class="ui-spacer"></span><anvil-component type="Button" name="undo_button" prop:text="Undo" prop:role='["btn", "btn-ghost", "btn-sm"]' prop:tooltip="Take back your last rating"></anvil-component><span anvil:dom-node="left"></span>
           </div>
           <div class="bar sess-bar" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="100" anvil:dom-node="sess_bar"><span anvil:dom-node="sess_fill"></span></div>
           <div class="ui-card flash" anvil:name="flash">
@@ -74,12 +78,21 @@
                 <span class="level" title="How well you know this card" role="img" anvil:dom-node="level"><i anvil:dom-node="d1"></i><i anvil:dom-node="d2"></i><i anvil:dom-node="d3"></i><i anvil:dom-node="d4"></i><i anvil:dom-node="d5"></i></span>
               </div>
               <anvil-component type="Label" name="qtext" prop:role='["qtext"]'></anvil-component>
+              <div class="typed" anvil:name="typed_part">
+                <anvil-component type="TextArea" name="typed_box" prop:placeholder="Type what you remember"></anvil-component>
+              </div>
               <div class="reveal" anvil:name="reveal_row">
                 <anvil-component type="Button" name="reveal_button" prop:text="Show answer" prop:role='["btn", "btn-primary", "btn-lg"]'></anvil-component>
               </div>
             </div>
             <div class="back" anvil:name="back_side" tabindex="-1">
               <span class="ui-sr">Answer:</span>
+              <div class="cmp" anvil:name="compare_part">
+                <p class="cmp-typed" anvil:dom-node="cmp_typed_row"><b>You wrote</b> <span anvil:dom-node="cmp_typed"></span></p>
+                <p class="cmp-answer" anvil:dom-node="cmp_answer"></p>
+                <p class="cmp-text" anvil:dom-node="cmp_text"></p>
+                <p class="cmp-key" anvil:dom-node="cmp_key"><mark class="hit">named</mark> <mark class="miss">not named</mark></p>
+              </div>
               <anvil-component type="Label" name="answer" prop:role='["answer"]'></anvil-component>
               <anvil-component type="Label" name="explanation" prop:role='["expl"]'></anvil-component>
               <div class="rate">

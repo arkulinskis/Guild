@@ -89,7 +89,10 @@
           <section class="ui-card pad ui-stack" anvil:name="cur_card">
             <h2>Manage curriculum</h2>
             <p class="muted small">Preview, edit or delete modules, parts and cards after they were imported, and download them as JSON.</p>
-            <div class="ui-row end"><a class="ui-btn primary" href="#curriculum">Manage curriculum</a></div>
+            <div class="ui-row end">
+              <anvil-component type="Button" name="sales_button" prop:text="Lifetime sales" prop:role='["btn"]'></anvil-component>
+              <a class="ui-btn primary" href="#curriculum">Manage curriculum</a>
+            </div>
           </section>
 
           <section class="ui-card pad ui-stack" anvil:name="import_card">
@@ -100,6 +103,10 @@
               <span class="muted small" anvil:dom-node="files_note">No files chosen</span>
               <span class="ui-spacer"></span>
               <anvil-component type="Button" name="import_files_button" prop:text="Import selected files" prop:role='["btn", "btn-primary"]'></anvil-component>
+            </div>
+            <div class="ui-row between starter">
+              <span class="muted small">Module 39, First week basics: the phonetic alphabet, the 24-hour clock, the ethos and who leads the CAF. Read on official pages on 26 December 2026. Adding it again keeps everyone's progress.</span>
+              <anvil-component type="Button" name="starter_button" prop:text="Add the starter module" prop:role='["btn"]'></anvil-component>
             </div>
             <details>
               <summary class="small">Or paste JSON</summary>

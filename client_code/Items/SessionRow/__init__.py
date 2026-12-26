@@ -5,7 +5,9 @@ from ... import router, state
 
 
 def session_href(r):
-    """A finished session links back to what was studied: the part, the whole module, or the daily review."""
+    """A finished session links back to what was studied: the part, the whole module, or the daily review, or its kind of session."""
+    if r.get("kind") in ("tough", "rehearsal"):
+        return router.href("tough" if r["kind"] == "tough" else "rehearse")
     if r.get("quiz_id"):
         return router.href("quiz", r["quiz_id"])
     if r.get("collection_id"):
@@ -25,4 +27,5 @@ class SessionRow(SessionRowTemplate):
         n["sub"].textContent = "%s · %s" % (r.get("collection_title") or "", state.fmt_date(r.get("finished")))
         n["count"].textContent = state.plural(r.get("reviewed") or 0, "card")
         n["again"].className = "badge " + ("warn" if r.get("again") else "good")
-        n["again"].textContent = ("%d still learning" % r["again"]) if r.get("again") else "all got it"
+        left = "%d to work on" if r.get("kind") == "rehearsal" else "%d still learning"
+        n["again"].textContent = (left % r["again"]) if r.get("again") else "all got it"

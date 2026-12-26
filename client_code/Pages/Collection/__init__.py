@@ -1,5 +1,6 @@
 from anvil import *
 import anvil.js
+from anvil.js import window
 
 from ._anvil_designer import CollectionTemplate
 from ... import router, state
@@ -52,7 +53,9 @@ class Collection(CollectionTemplate):
         fresh = sum(q.get("new") or 0 for q in parts)
         pct = int(round(100.0 * learned / total)) if total else 0
         complete = total > 0 and learned >= total
-        self.study_button.visible = self.summary.visible = total > 0
+        self.study_button.visible = self.summary.visible = self.tools.visible = total > 0
+        for link, page in ((self.rehearse_link, "rehearse"), (self.listen_link, "listen"), (self.print_link, "print")):
+            state.set_attr(link, "href", router.href(page, self.col_id))
         self.study_button.text = "Review this module" if complete else ("Study this module" if due + fresh else "Study ahead")
         n["sum_learned"].textContent = "%d of %d cards learned" % (learned, total)
         n["sum_pct"].textContent = "· %d%%" % pct
@@ -66,6 +69,16 @@ class Collection(CollectionTemplate):
         n["sum_parts"].textContent = "%s. Study the whole module in order, or pick a part below." % state.plural(len(parts), "part")
         self.parts_panel.items = [dict(q, i=i) for i, q in enumerate(parts)]
         self.no_parts.visible = not parts
+
+    def share_click(self, event):
+        """Anyone can open the link: it starts guest mode when they aren't signed in."""
+        c = self.data.get("collection") or {}
+        url = "%s/#try/%d" % (window.location.origin, c.get("number") or 0)
+        try:
+            window.navigator.clipboard.writeText(url)
+            state.toast("Link copied. It opens this module without an account.", "ok")
+        except Exception:  # no clipboard permission: show it instead
+            alert(url, title="Link to this module")
 
     @handle("study_button", "click")
     def study_button_click(self, **event_args):

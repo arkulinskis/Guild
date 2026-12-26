@@ -6,7 +6,7 @@ import anvil.server
 from anvil.js import window
 
 from ._anvil_designer import StudyTemplate
-from ... import router, state
+from ... import compare, router, state
 
 REQUEUE_GAP = 3   # a "still learning" card returns after this many other cards
 MAX_REPEATS = 2   # ...at most this many extra times per session
@@ -19,13 +19,16 @@ class Study(StudyTemplate):
     """An active-recall session (Operate). Three addresses, one page:
         #quiz/<id>     one part          #module/<id>  every part of a module, in order
         #review        the daily review of due cards from every module
+        #tough         the cards missed three times or more; practising one early never moves its date
     Screens: intro -> card (question; Space or a click shows the answer; rate yourself) -> summary.
     "Got it" sends the card further out (1, 3, 7, 16 ... days); "Still learning" brings it back later in this session
     and keeps it due. No multiple choice, ever: active recall is the point.
 
     Every rating is saved as it happens, one after another, without holding up the next card (rate_card through
     call_s in a queue); the summary waits for the queue, then finish_session awards XP and the streak.
-    Keys: Space/Enter shows the answer, 1 = still learning, 2 = got it.
+    Keys: Space/Enter shows the answer, 1 = still learning, 2 = got it, U = undo the last rating.
+    Type my answers (remembered on this device as "typeIt"): a box to write in; after the answer shows, compare.py marks
+    the key words that were named. The learner still rates the card, and nothing typed is saved.
     Session size 10 · 25 · 50 (remembered on this device as "sessSize"): the session takes the first cards of the list,
     which comes most overdue first. #review/light (the "welcome back" card) caps it at 25 without changing the setting."""
 
@@ -34,6 +37,7 @@ class Study(StudyTemplate):
         self.mode = mode
         self.quiz_id = args[0] if mode == "quiz" and args else None
         self.collection_id = args[0] if mode == "module" and args else None
+        self._last: dict = {}  # the state before the latest rating (undo)
         self._queue, self._busy, self._finish_pending, self._save_failed = [], False, False, False
         self._by_id: dict = {}
         self.card: dict = {}
@@ -46,6 +50,10 @@ class Study(StudyTemplate):
         state.heading(self.done_title, 1)
         state.live(self.next_label)
         self.shuffle_box.checked = bool(state.store_get("shuffle", False))
+        self.type_box.checked = bool(state.store_get("typeIt", False))
+        state.set_control_attr(self.typed_box, "aria-label", "Your answer")
+        state.set_control_attr(self.typed_box, "rows", "2")
+        state.set_control_attr(self.typed_box, "spellcheck", "false")
         try:
             size = int(state.store_get("sessSize", 50) or 50)
         except (TypeError, ValueError):
@@ -53,7 +61,7 @@ class Study(StudyTemplate):
         self.size = size if size in SIZES else 50
         if mode == "review" and args and args[0] == "light":
             self.size = min(self.size, LIGHT_DAY)
-        self.data: dict = self._load("due") or {}
+        self.data: dict = self._load("tough" if mode == "tough" else "due") or {}
         if not self.data:
             self._show("missing")
         else:
@@ -101,7 +109,9 @@ class Study(StudyTemplate):
         self.title.text = q.get("title") or ""
         self.description.text = q.get("description") or ""
         self.description.visible = bool(q.get("description"))
-        if mixed:
+        if self.mode == "tough":
+            ctx = "A card that isn't due yet keeps its date when you get it right. Miss it and it goes back to today."
+        elif mixed:
             ctx = "Spaced repetition: cards come back just before you would forget them."
         elif q.get("number"):
             ctx = "Module %d · %s." % (q["number"], "whole module" if q.get("module_id") else (q.get("collection_title") or ""))
@@ -132,7 +142,10 @@ class Study(StudyTemplate):
             more = len(cards) > len(chosen) or (c.get("limit") and len(cards) >= c["limit"])
             n["start_note"].textContent = " · ".join(parts) + (" · the rest wait for your next session" if more else "")
         else:
-            n["next_text"].textContent = (self._due_text(c["next_due"]) + ".") if c.get("next_due") else "Nothing is due."
+            n["caught_h"].textContent = "No tough cards" if self.mode == "tough" else "All caught up"
+            if self.mode == "tough":
+                c = dict(c, next_due=None)
+            n["next_text"].textContent = "Cards you miss three times or more collect here." if self.mode == "tough" else (self._due_text(c["next_due"]) + ".") if c.get("next_due") else "Nothing is due."
             self.all_button.visible = not mixed and bool(c.get("total"))
             self.all_button.text = "Study all %s anyway" % state.plural(c.get("total") or 0, "card")
 
@@ -157,6 +170,10 @@ class Study(StudyTemplate):
     @handle("shuffle_box", "change")
     def shuffle_box_change(self, **event_args):
         state.store_set("shuffle", bool(self.shuffle_box.checked))
+
+    @handle("type_box", "change")
+    def type_box_change(self, **event_args):
+        state.store_set("typeIt", bool(self.type_box.checked))
 
     @handle("start_button", "click")
     def start_button_click(self, **event_args):
@@ -184,9 +201,13 @@ class Study(StudyTemplate):
             random.shuffle(live)
         self.queue = live
         self.total = len(live)
-        self.ratings, self.seen, self.repeats = [], {}, {}
+        self.ratings, self.seen, self.repeats, self._last = [], {}, {}, {}
         self._next()
-        state.focus(self.reveal_button)
+        self._focus_card()
+
+    def _focus_card(self):
+        """Ready for the next card: the answer box when typing, else the Show answer button."""
+        state.focus(self.typed_box if self.type_box.checked else self.reveal_button)
 
     def _remaining(self):
         ids = {c["id"] for c in self.queue}
@@ -200,6 +221,7 @@ class Study(StudyTemplate):
         if not self.card:
             self._finish()
             return
+        self.typed_box.text = ""
         self._show("card")
         self._draw_card()
 
@@ -226,16 +248,33 @@ class Study(StudyTemplate):
         self.qtext.text = c.get("text") or ""
         self.front.classes["clickable"] = not self.revealed
         self.reveal_row.visible = not self.revealed
+        typing = bool(self.type_box.checked)
+        self.typed_part.visible = typing and not self.revealed
+        self.undo_button.visible = bool(self._last)
         self.back_side.visible = self.revealed
         if self.revealed:
             self.answer.text = c.get("answer") or ""
+            typed = (self.typed_box.text or "").strip()
+            self.compare_part.visible = typing
+            self.answer.visible = not (typing and typed)
+            if typing:
+                r = compare.check(typed, c.get("answer") or "")
+                n["cmp_text"].textContent = r["text"]
+                n["cmp_answer"].innerHTML = r["html"] if typed else ""
+                n["cmp_typed"].textContent = typed
+                n["cmp_typed_row"].hidden = n["cmp_key"].hidden = not typed
             self.explanation.text = c.get("explanation") or ""
             self.explanation.visible = bool(c.get("explanation"))
             d = GAPS[min(box + 1, len(GAPS) - 1)]
-            n["gap_text"].textContent = "see it again in " + ("1 day" if d == 1 else "%d days" % d)
-            n["keys"].innerHTML = "<kbd>1</kbd> still learning · <kbd>2</kbd> got it"
+            n["gap_text"].textContent = "its date stays the same" if self._keeps_date() else "see it again in " + ("1 day" if d == 1 else "%d days" % d)
+            n["keys"].innerHTML = "<kbd>1</kbd> still learning · <kbd>2</kbd> got it" + (" · <kbd>U</kbd> undo the last one" if self._last else "")
         else:
-            n["keys"].innerHTML = "<kbd>Space</kbd> show answer"
+            n["keys"].innerHTML = ("<kbd>Enter</kbd> show answer" if typing else "<kbd>Space</kbd> show answer") + (
+                " · <kbd>U</kbd> undo" if self._last and not typing else "")
+
+    def _keeps_date(self):
+        """Tough cards practised before they are due: "Got it" is good practice, but it must not push the card out early."""
+        return self.mode == "tough" and not self.card.get("due")
 
     def _reveal(self):
         if self.screen == "card" and not self.revealed:
@@ -244,7 +283,7 @@ class Study(StudyTemplate):
             getattr(anvil.js.get_dom_node(self.back_side), "focus")()  # screen readers read the answer next
 
     def front_click(self, event):
-        if not self.revealed and not event.target.closest("button"):
+        if not self.revealed and not event.target.closest("button, textarea"):
             self._reveal()
 
     @handle("reveal_button", "click")
@@ -261,20 +300,46 @@ class Study(StudyTemplate):
         if self.screen != "card" or not self.revealed:
             return
         c = self.card
+        saved = not (knew and self._keeps_date())
+        self._last = {"card": c, "box": c.get("box") or 0, "due": c.get("due"), "saved": saved, "queue": list(self.queue),
+                      "seen": dict(self.seen), "repeats": dict(self.repeats), "typed": self.typed_box.text or ""}
         self.ratings.append({"question_id": c["id"], "knew": knew, "first": c["id"] not in self.seen})
         self.seen[c["id"]] = True
-        self._queue.append((c["id"], knew))
-        window.setTimeout(self._pump_soon, 0)  # saved in the background, in order
+        if saved:
+            self._queue.append(("rate_card", c["id"], knew))
+            window.setTimeout(self._pump_soon, 0)  # saved in the background, in order
         if knew:
-            c["box"] = min((c.get("box") or 0) + 1, 6)
+            c["box"] = min((c.get("box") or 0) + 1, 6) if saved else (c.get("box") or 0)
         else:
-            c["box"] = 0
+            c["box"], c["due"] = 0, True
             if self.repeats.get(c["id"], 0) < MAX_REPEATS:
                 self.repeats[c["id"]] = self.repeats.get(c["id"], 0) + 1
                 self.queue.insert(min(REQUEUE_GAP, len(self.queue)), c)
         self._next()
         if self.screen == "card":
-            state.focus(self.reveal_button)
+            self._focus_card()
+
+    def _undo(self):
+        """Take the latest rating back: the card returns with its answer showing, ready to be rated again."""
+        last = self._last
+        if self.screen != "card" or not last:
+            return
+        self._last = {}
+        c = last["card"]
+        c["box"], c["due"] = last["box"], last["due"]
+        self.queue, self.seen, self.repeats = last["queue"], last["seen"], last["repeats"]
+        self.ratings.pop()
+        if last["saved"]:
+            self._queue.append(("undo_rating", c["id"], None))
+            window.setTimeout(self._pump_soon, 0)
+        self.card, self.revealed = c, True
+        self.typed_box.text = last["typed"]
+        self._draw_card()
+        getattr(anvil.js.get_dom_node(self.back_side), "focus")()
+
+    @handle("undo_button", "click")
+    def undo_button_click(self, **event_args):
+        self._undo()
 
     def _pump(self, *args):
         """Save the queued ratings one after another (no spinner, the next card is already showing)."""
@@ -283,10 +348,13 @@ class Study(StudyTemplate):
         self._busy = True
         try:
             while self._queue:
-                qid, knew = self._queue.pop(0)
+                fn, qid, knew = self._queue.pop(0)
                 try:
-                    res = anvil.server.call_s(("guest_rate_card" if state.is_guest() else "rate_card"), qid, knew, state.today())
-                    if isinstance(res, dict) and res.get("box") is not None and qid in self._by_id:
+                    args = (qid, knew, state.today()) if fn == "rate_card" else (qid,)
+                    res = anvil.server.call_s(("guest_" if state.is_guest() else "") + fn, *args)
+                    if isinstance(res, dict) and res.get("ok") is False:
+                        state.toast(res.get("error") or "That didn't work.", "error")
+                    elif isinstance(res, dict) and not self._queue and res.get("box") is not None and qid in self._by_id:
                         self._by_id[qid]["box"] = res["box"]
                 except Exception as e:
                     if not self._save_failed:
@@ -352,7 +420,8 @@ class Study(StudyTemplate):
         ratings = [{"question_id": r["question_id"], "knew": r["knew"], "first": r["first"]} for r in self.ratings]
         n = self.dom_nodes
         try:
-            res = state.learn("finish_session", self._quiz().get("id"), ratings, state.today(), self.collection_id) or {}
+            res = state.learn("finish_session", self._quiz().get("id"), ratings, state.today(), self.collection_id,
+                              "tough" if self.mode == "tough" else None) or {}
         except Exception as e:
             self.gains_saving.visible, self.gains.visible = False, True
             for key in ("g_xp", "g_streak", "g_saved"):
@@ -396,7 +465,15 @@ class Study(StudyTemplate):
         if not k or self.screen != "card" or getattr(event, "ctrlKey", False) or getattr(event, "metaKey", False) or getattr(event, "altKey", False):
             return
         tag = str(getattr(event.target, "tagName", "") or "")
+        if tag == "TEXTAREA" and k == "Enter" and not getattr(event, "shiftKey", False) and not self.revealed:
+            event.preventDefault()  # Enter compares the typed answer; Shift+Enter is a new line
+            self._reveal()
+            return
         if tag in ("INPUT", "TEXTAREA", "SELECT"):
+            return
+        if k in ("u", "U") and self._last:
+            event.preventDefault()
+            self._undo()
             return
         if not self.revealed and k in (" ", "Enter") and tag != "BUTTON":  # a focused button does its own job
             event.preventDefault()

@@ -10,11 +10,17 @@ The old JavaScript version had no addresses (one page that swapped its content),
     #collection/<id>                   one module and its parts
     #quiz/<id>                         study one part        #module/<id>  study a whole module
     #review                            the daily review of due cards from every module
+    #tough                             the cards missed most often
+    #rehearse #rehearse/<id>           a rehearsal: open questions against the clock (your track, or one module)
+    #listen #listen/<id>               listen to cards hands-free
+    #print/<id>                        printable cards for a module
+    #try/<number>                      a public link: opens module <number>, as a guest when nobody is signed in
     #profile                           your profile           #curriculum   Manage curriculum (admins; #admin too)
 New page: add it to PAGES and to _form().
 """
 import anvil
 import anvil.js
+import anvil.server
 from anvil.js import window
 
 from . import state
@@ -26,10 +32,15 @@ PAGES = {
     "quiz": ("user", "Study"),
     "module": ("user", "Study a module"),
     "review": ("user", "Daily review"),
+    "tough": ("user", "Tough cards"),
+    "rehearse": ("user", "Rehearsal"),
+    "listen": ("user", "Listen"),
+    "print": ("user", "Print cards"),
     "profile": ("user", "Your profile"),
     "curriculum": ("admin", "Manage curriculum"),
     "admin": ("admin", "Manage curriculum"),
 }
+STUDY = ("quiz", "module", "review", "tough")  # one page, four ways in
 NAV = []  # no main menu: the header has the Lookup button and the account menu (as in the old app)
 APP_NAME = "CAF Guide"
 _r: dict = {"after": "", "listening": False, "page": None}
@@ -46,9 +57,18 @@ def _form(name):
     if name == "collection":
         from .Pages.Collection import Collection
         return Collection
-    if name in ("quiz", "module", "review"):
+    if name in STUDY:
         from .Pages.Study import Study
         return Study
+    if name == "rehearse":
+        from .Pages.Rehearse import Rehearse
+        return Rehearse
+    if name == "listen":
+        from .Pages.Listen import Listen
+        return Listen
+    if name == "print":
+        from .Pages.Print import Print
+        return Print
     if name == "profile":
         from .Pages.Profile import Profile
         return Profile
@@ -75,9 +95,24 @@ def current():
     return _r["page"]
 
 
+def _try(args):
+    """#try/16, a link anyone can open: module 16, as a guest when nobody is signed in."""
+    if not state.me():
+        from . import auth
+        auth.try_as_guest()
+    col = anvil.server.call("module_id", args[0]) if args else None
+    if args and not col:
+        state.toast("That module isn't in the guide any more. Here is the whole learning path.", "error")
+    name, args = ("collection", [col]) if col else ("home", [])
+    window.history.replaceState(None, "", href(name, *args))
+    return name, args
+
+
 def show():
     """Open the page for the current address."""
     name, args = parse(window.location.hash)
+    if name == "try":
+        name, args = _try(args)
     if name not in PAGES:
         name, args = home_page(), []
     who = PAGES[name][0]
@@ -92,7 +127,7 @@ def show():
     window.document.title = PAGES[name][1] + " · " + APP_NAME
     window.UI_READY = False
     form = _form(name)
-    page = form(args=args, mode=name) if name in ("quiz", "module", "review") else form(args=args)
+    page = form(args=args, mode=name) if name in STUDY else form(args=args)
     _r["page"] = name
     anvil.open_form(page)
     shell = getattr(page, "layout", None)

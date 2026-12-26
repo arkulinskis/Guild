@@ -1,0 +1,26 @@
+<anvil-form layout="CAF_Guide.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap cg-page cg-print">
+      <div anvil:name="found">
+        <div class="cg-noprint">
+          <nav class="crumbs" aria-label="Breadcrumb"><a href="#home" anvil:name="back_link"><i class="ic ic-back"></i> Back to the module</a></nav>
+          <h1 anvil:dom-node="title"></h1>
+          <p class="cg-lead"><span anvil:dom-node="note"></span> <span anvil:dom-node="how"></span></p>
+          <div class="ui-row">
+            <div class="ui-seg" role="group" aria-label="Paper style">
+              <button type="button" data-s="two" anvil:name="st_two" anvil:on-dom:click="self.style_click">Two-sided</button>
+              <button type="button" data-s="fold" anvil:name="st_fold" anvil:on-dom:click="self.style_click">Fold</button>
+            </div>
+            <anvil-component type="Button" name="print_button" prop:text="Print" prop:role='["btn", "btn-primary"]'></anvil-component>
+          </div>
+          <div class="ui-row cg-more" anvil:name="more_part">
+            <span class="muted" anvil:dom-node="more"></span>
+            <anvil-component type="Button" name="more_button" prop:text="Print the whole module" prop:role='["btn", "btn-sm"]'></anvil-component>
+          </div>
+        </div>
+        <div class="cg-sheets" anvil:dom-node="sheets"></div>
+      </div>
+      <div class="ui-empty" anvil:name="missing"><h1>Module not found</h1><p>It may have been removed or hidden.</p><a class="ui-btn primary" href="#home">Back to the learning path</a></div>
+    </div>
+  </anvil-block>
+</anvil-form>

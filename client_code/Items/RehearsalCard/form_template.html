@@ -1,0 +1,11 @@
+<div class="cg-markrow">
+  <h2 anvil:dom-node="q"></h2>
+  <p class="you" anvil:dom-node="note_row"><b>You wrote</b> <span anvil:dom-node="note"></span></p>
+  <p class="ans"><b>Answer</b> <span anvil:dom-node="a"></span></p>
+  <p class="muted small" anvil:dom-node="x"></p>
+  <div class="cg-mark" role="group" aria-label="How did it go?">
+    <button type="button" class="m0" data-m="0" aria-pressed="false" anvil:name="m0" anvil:on-dom:click="self.mark_click">Missed</button>
+    <button type="button" class="m1" data-m="1" aria-pressed="false" anvil:name="m1" anvil:on-dom:click="self.mark_click">Partly</button>
+    <button type="button" class="m2" data-m="2" aria-pressed="false" anvil:name="m2" anvil:on-dom:click="self.mark_click">Knew it</button>
+  </div>
+</div>

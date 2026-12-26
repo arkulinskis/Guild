@@ -1,19 +1,63 @@
 import re
 
 from anvil import *
+from anvil.js import window
 
 from ._anvil_designer import AuthTemplate
-from ... import auth, legal, router, state
+from ... import auth, compare, legal, router, state
 
 HEADINGS = {"login": ("Welcome back", "Sign in to continue where you left off.", "Sign in"),
             "signup": ("Create your account", "Your progress, streak and cards learned are saved to your profile.",
                        "Create account"),
             "reset": ("Reset your password", "We'll email you a link to choose a new one.", "Send reset link")}
+DEMO_ANSWER = "The badges worn on uniforms that show a person's rank"
+# The front page's rack: the real modules (number, title, cards) with a made-up learner's numbers (holding %, learned, due).
+# It is labelled as an example on the page.
+EXAMPLE = [
+    (1, "Canadian Army at a Glance", 84, 68, 79, 6),
+    (2, "Inflection Point 2025", 246, 0, 0, 0),
+    (3, "Arctic Over-the-Horizon Radar", 52, 0, 0, 0),
+    (4, "Our North, Strong and Free", 31, 12, 7, 2),
+    (5, "NATO Multinational Brigade Latvia", 40, 0, 0, 0),
+    (7, "Arbour Independent External Comprehensive Review", 91, 0, 0, 0),
+    (8, "Fighting Spirit: The Profession of Arms in Canada", 38, 74, 38, 0),
+    (9, "Operational and Tactical Planning in the CAF", 53, 0, 0, 0),
+    (10, "DND/CAF Manual of Abbreviations", 107, 41, 66, 17),
+    (11, "Canadian Army Capstone Operating Concept", 184, 0, 0, 0),
+    (12, "Canada's Defence Industrial Strategy", 69, 0, 0, 0),
+    (13, "CFJP 01: Canadian Military Doctrine", 23, 0, 0, 0),
+    (14, "The Operational Planning Process handbook", 24, 0, 0, 0),
+    (15, "Canadian Forces Intelligence Command", 29, 0, 0, 0),
+    (16, "Ranks and appointments", 65, 93, 65, 0),
+    (17, "Canadian Military Slang", 68, 60, 59, 0),
+    (18, "IECR hub and External Monitor reports", 40, 0, 0, 0),
+    (19, "Ombudsman 2025-26 Annual Report", 127, 0, 0, 0),
+    (20, "DND/CAF 101: State of the Reconstitution", 80, 0, 0, 0),
+    (21, "Commander Canadian Army Reading List 2025", 90, 0, 0, 0),
+    (22, "CCA Reading List 2015: Canadian Perspectives on War", 343, 0, 0, 0),
+    (23, "The Canadian Army in Afghanistan", 28, 0, 0, 0),
+    (24, "Canadian Afghanistan book list", 39, 0, 0, 0),
+    (25, "Line of Sight", 23, 0, 0, 0),
+    (26, "Canadian Army Journal", 39, 0, 0, 0),
+    (27, "Battle Rhythm podcast", 45, 0, 0, 0),
+    (28, "CDA Institute publications", 20, 0, 0, 0),
+    (29, "Canadian Global Affairs Institute", 15, 0, 0, 0),
+    (30, "Canadian Defence Policy in Theory and Practice", 45, 0, 0, 0),
+    (31, "Joining the CAF: recruiting and basic training", 53, 86, 53, 4),
+    (32, "Military justice and the Code of Service Discipline", 67, 0, 0, 0),
+    (33, "The Royal Canadian Navy", 52, 52, 38, 9),
+    (34, "The Royal Canadian Air Force and NORAD", 67, 37, 41, 12),
+    (35, "The Reserve Force and the Canadian Rangers", 52, 24, 21, 8),
+    (36, "Indigenous peoples and the CAF", 43, 18, 15, 5),
+    (37, "CAF operations today", 59, 0, 0, 0),
+    (38, "Canada at war: key battles and missions", 59, 26, 24, 7),
+]
 EMAIL = re.compile(r"^\S+@\S+\.\S+$")
 
 
 class Auth(AuthTemplate):
-    """The front page (Persuade + a form): the navy hero with the civilian note, sign in (#auth), create an account
+    """The front page (Persuade + a form): the hero with the civilian note, an example module rack (Components/Rack), a card
+    to answer by typing, the review gaps and the module list; sign in (#auth), create an account
     (#auth/signup), reset the password (#auth/reset), Continue with Google, "Try it without signing in" (guest mode).
     Sign-up needs the Privacy & Terms tick box (the legal kit draws it)."""
 
@@ -22,6 +66,10 @@ class Auth(AuthTemplate):
         self.dom_nodes["consent"].innerHTML = legal.consent_field()
         self._mode = args[0] if args and args[0] in ("signup", "reset") else "login"
         state.heading(self.heading, 2)
+        state.set_control_attr(self.demo_box, "aria-label", "Your answer")
+        self.rack.load([{"id": "m%d" % n, "number": n, "title": t, "card_count": cards, "hold": hold, "learned": learned, "due": due,
+                         "new": cards - learned, "started": bool(learned)} for n, t, cards, hold, learned, due in EXAMPLE],
+                       {"id": "m10", "why": "due"}, example=True)
         state.set_control_attr(self.name_box, "autocomplete", "name")
         state.set_control_attr(self.email_box, "autocomplete", "email")
         img = state.control(self.google_button).querySelector("img")
@@ -136,6 +184,13 @@ class Auth(AuthTemplate):
         state.toast(r.get("claimed") or ("Welcome to CAF Guide!" if signup else "Welcome back!"), "ok")
         router.after_sign_in()
 
+    @handle("demo_button", "click")
+    @handle("demo_box", "pressed_enter")
+    def demo_button_click(self, **event_args):
+        typed = (self.demo_box.text or "").strip()
+        r = compare.check(typed, DEMO_ANSWER)
+        self.dom_nodes["demo_out"].innerHTML = '<p class="cg-a">%s</p><p>%s</p>' % (r["html"] if typed else compare.escape(DEMO_ANSWER), compare.escape(r["text"]))
+
     @handle("guest_button", "click")
     def guest_button_click(self, **event_args):
         self.guest_button.enabled = False
@@ -147,4 +202,5 @@ class Auth(AuthTemplate):
 
     @handle("", "show")
     def form_show(self, **event_args):
-        (self.name_box if self._mode == "signup" else self.email_box).focus()
+        if window.innerWidth > 860 or self._mode != "login":  # on a phone the form is below the heading: don't jump past it
+            (self.name_box if self._mode == "signup" else self.email_box).focus()

@@ -13,7 +13,6 @@ class ModuleRow(ModuleRowTemplate):
         super().__init__(**properties)
         m, n = self.item, self.dom_nodes
         total, learned = m.get("card_count") or 0, m.get("learned") or 0
-        pct = int(round(100.0 * learned / total)) if total else 0
         state.set_attr(self.row, "href", router.href("collection", m["id"]))
         node = anvil.js.get_dom_node(self.row)
         node.style.setProperty("--c", m.get("color") or "")
@@ -21,8 +20,11 @@ class ModuleRow(ModuleRowTemplate):
         n["num"].textContent = "✓" if m.get("complete") else state.pad(m.get("number"))
         n["title"].textContent = m.get("title") or ""
         n["sub"].textContent = m.get("description") or ""
-        n["bar"].style.width = "%d%%" % pct
-        n["mini"].setAttribute("title", "%d of %d cards learned" % (learned, total))
+        hold = m.get("hold") or 0
+        on = min(5, int(hold / 20.0 + .5) or (1 if m.get("started") else 0))  # the same five lamps as the rack
+        for i, lamp in enumerate((n["l1"], n["l2"], n["l3"], n["l4"], n["l5"])):
+            lamp.className = "on" if i < on else ""
+        n["hold"].textContent = "%d%% holding" % hold
         n["count"].textContent = "%d/%d" % (learned, total)
         if m.get("complete"):
             kind, text = "good", "✓ complete"
@@ -34,4 +36,4 @@ class ModuleRow(ModuleRowTemplate):
             kind, text = "", "not started"
         n["status"].className = "badge " + kind
         n["status"].textContent = text
-        node.setAttribute("aria-label", "Module %d: %s. %d of %d cards learned, %s." % (m.get("number") or 0, m.get("title") or "", learned, total, text.replace("✓ ", "")))
+        node.setAttribute("aria-label", "Module %d: %s. %d of %d cards learned, %d%% holding, %s." % (m.get("number") or 0, m.get("title") or "", learned, total, hold, text.replace("✓ ", "")))

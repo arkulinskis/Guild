@@ -1,0 +1,22 @@
+<div class="cg-rack">
+  <div class="cg-read">
+    <div class="cg-what" aria-live="polite">
+      <p class="cg-why" anvil:dom-node="why"></p>
+      <h3 anvil:dom-node="title"></h3>
+    </div>
+    <dl class="cg-nums">
+      <div><dt>Holding</dt><dd anvil:dom-node="r_hold"></dd></div>
+      <div><dt>Learned</dt><dd anvil:dom-node="r_learned"></dd></div>
+      <div anvil:dom-node="r_due_box"><dt>Due now</dt><dd anvil:dom-node="r_due"></dd></div>
+    </dl>
+    <div class="cg-acts">
+      <a class="ui-btn primary" href="#home" anvil:name="review_link"><span anvil:dom-node="review_text"></span></a>
+      <a class="ui-btn" href="#home" anvil:name="open_link"><span anvil:dom-node="open_text"></span></a>
+      <button type="button" class="ui-btn icon" aria-label="Previous module" anvil:name="prev_button" anvil:on-dom:click="self.prev_click"><i class="ic ic-back"></i></button>
+      <button type="button" class="ui-btn icon cg-next" aria-label="Next module" anvil:name="next_button" anvil:on-dom:click="self.next_click"><i class="ic ic-back"></i></button>
+    </div>
+  </div>
+  <div class="cg-stage" anvil:dom-node="stage"></div>
+  <p class="cg-cap" anvil:dom-node="caption"></p>
+  <p class="cg-key">Five green lamps: every card in the module has reached a gap of 35 days or longer. An amber lamp: cards are due. Click a unit to pull it out.</p>
+</div>

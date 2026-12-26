@@ -230,6 +230,15 @@ class Profile(ProfileTemplate):
     def import_json_button_click(self, **event_args):
         self._admin("import_quiz_json", self.json_box.text or "")
 
+    @handle("starter_button", "click")
+    def starter_button_click(self, **event_args):
+        self._admin("add_starter_module")
+
+    @handle("sales_button", "click")
+    def sales_button_click(self, **event_args):
+        from ...Dialogs.LifetimeSales import LifetimeSales
+        alert(LifetimeSales(), buttons=[], role="app-dialog", large=True)
+
     @handle("seed_button", "click")
     def seed_button_click(self, **event_args):
         self._admin("seed_demo")

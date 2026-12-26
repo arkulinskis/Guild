@@ -1,0 +1,71 @@
+<anvil-form layout="CAF_Guide.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap cg-page cg-reh">
+      <div class="ui-narrow">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="#home"><i class="ic ic-back"></i> Learning path</a></nav>
+
+        <div anvil:name="setup_view">
+          <h1>Rehearsal</h1>
+          <p class="cg-lead">Open questions, one after another, against the clock. You see the answers only at the end, then mark yourself. Your review dates don't change.</p>
+          <div class="cg-src"><strong anvil:dom-node="src"></strong><span class="muted" anvil:dom-node="src_note"></span></div>
+          <div class="cg-opts">
+            <div class="ui-seg" role="group" aria-label="Number of questions">
+              <button type="button" data-n="5" anvil:name="s5" anvil:on-dom:click="self.size_click">5</button>
+              <button type="button" data-n="10" anvil:name="s10" anvil:on-dom:click="self.size_click">10</button>
+              <button type="button" data-n="20" anvil:name="s20" anvil:on-dom:click="self.size_click">20</button>
+            </div>
+            <span class="muted small"><span anvil:dom-node="time_note"></span> <span anvil:dom-node="lock_note">10 and 20 come with lifetime access.</span></span>
+          </div>
+          <anvil-component type="CheckBox" name="seen_box" prop:text="Only cards I have studied"></anvil-component>
+          <div class="cg-go"><anvil-component type="Button" name="start_button" prop:text="Start 5 questions" prop:role='["btn", "btn-primary", "btn-lg"]'></anvil-component></div>
+          <section class="cg-past" anvil:name="past_part">
+            <h2>Earlier rehearsals</h2>
+            <ul anvil:dom-node="past"></ul>
+          </section>
+        </div>
+
+        <div anvil:name="run_view">
+          <div class="cg-runhead">
+            <span anvil:dom-node="q_n"></span>
+            <span class="cg-clock" role="timer" aria-label="Time left" anvil:dom-node="clock"></span>
+          </div>
+          <div class="bar" aria-hidden="true"><span anvil:dom-node="time_fill"></span></div>
+          <anvil-component type="Label" name="q_label" prop:role='["qtext"]'></anvil-component>
+          <anvil-component type="TextArea" name="note_box" prop:placeholder="Say it out loud, or jot it down. Notes stay in this browser."></anvil-component>
+          <div class="ui-row cg-go">
+            <anvil-component type="Button" name="next_button" prop:text="Next question" prop:role='["btn", "btn-primary", "btn-lg"]'></anvil-component>
+            <span class="muted small cg-hidephone"><kbd>Ctrl</kbd> <kbd>Enter</kbd></span>
+            <span class="ui-spacer"></span>
+            <anvil-component type="Button" name="stop_button" prop:text="Stop without saving" prop:role='["btn", "btn-ghost"]'></anvil-component>
+          </div>
+        </div>
+
+        <div anvil:name="mark_view">
+          <h1>Mark yourself</h1>
+          <p class="cg-lead">Compare what you said with each answer. Be as strict as an interviewer would be.</p>
+          <anvil-component type="RepeatingPanel" name="mark_panel" prop:item_template="CAF_Guide.Items.RehearsalCard" prop:role='["cg-marks"]'></anvil-component>
+          <div class="ui-row cg-go">
+            <anvil-component type="Button" name="save_button" prop:text="Save the result" prop:role='["btn", "btn-primary", "btn-lg"]'></anvil-component>
+            <span class="muted" role="status" anvil:dom-node="mark_left"></span>
+          </div>
+        </div>
+
+        <div anvil:name="result_view">
+          <h1>Rehearsal done</h1>
+          <p class="cg-score"><b anvil:dom-node="score"></b> <span anvil:dom-node="score_note"></span></p>
+          <p class="cg-lead" anvil:dom-node="versus"></p>
+          <div class="cg-repeat" anvil:name="repeat_part">
+            <p>Want to work on the ones you missed or half knew? This counts them as "still learning": they go back to the first box and are due today.</p>
+            <anvil-component type="Button" name="repeat_button" prop:text="Put them in today's review" prop:role='["btn", "btn-primary"]'></anvil-component>
+          </div>
+          <div class="ui-row cg-go">
+            <anvil-component type="Button" name="again_button" prop:text="Another rehearsal" prop:role='["btn"]'></anvil-component>
+            <a class="ui-btn ghost" href="#home">Learning path</a>
+          </div>
+        </div>
+
+        <div class="ui-empty" anvil:name="missing_view"><h1>Module not found</h1><p>It may have been removed or hidden.</p><a class="ui-btn primary" href="#rehearse">Rehearse your track</a></div>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>
