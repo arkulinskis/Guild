@@ -127,6 +127,7 @@
     // ---- listen and print
     await page('#listen', () => vis($('.cg-listen .cg-q')));
     ok(text('.cg-listen .cg-q').length > 5 && button(/^Play$/), 'listen: a card and Play');
+    ok(!vis($('.cg-listen .cg-a')), 'listen: the answer stays hidden until it is read out');
     await page(colHref.replace('#collection/', '#print/'), () => $$('.ps').length);
     ok($$('.ps .pc').length >= 8 && button(/^Print$/), 'print: sheets of cards');
 

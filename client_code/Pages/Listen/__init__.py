@@ -54,8 +54,9 @@ class Listen(ListenTemplate):
         n["phase"].className = "cg-phase " + p
         n["q"].textContent = c.get("text") or ""
         n["a"].textContent = c.get("answer") or ""
-        n["a"].classList.toggle("hid", p in ("question", "wait"))
-        n["a"].hidden = p in ("question", "wait")
+        heard = p in ("answer", "done")  # never before its turn: also not when paused or after skipping to another card
+        n["a"].classList.toggle("hid", not heard)
+        n["a"].hidden = not heard
         on = p in ("question", "wait", "answer")
         self.play_button.text = "Pause" if on else ("Play again" if p == "done" else "Play")
 
