@@ -101,6 +101,20 @@ Patterns (pages, lists, dialogs, buttons, a11y, design kit) are those of
 - Tables: `users` (+ display_name, bio, avatar_color, is_admin, xp, streak, shields, last_active, legal_*), `plans`, `collections`
   (= modules, `position`), `quizzes` (= parts: position, card_count, source), `questions` (text, answer,
   explanation, concept), `card_state` (user × card: box, due, reviews, lapses), `sessions`.
+- **New Dawn round (2026-12-26, branch `new-dawn`):**
+  - **The rack** (Home, landing example): `Components/Rack` + `theme/assets/cg-nd.js`. Five lamps = `hold` % from the card boxes
+    (`QuizService`), amber lamp = cards due, `suggest` picks the module to pull out first.
+  - **Type my answers** (Study switch, landing demo): `client_code/compare.py` marks the key words you named. It never grades: the
+    learner still presses Got it / Still learning. No multiple choice anywhere.
+  - **Undo** (button or U): `undo_rating` puts the card's box, due date and counts back exactly. Not available after the last card.
+  - **Tough cards**: scope `tough` in `get_study`, cards missed three times or more (`_is_tough`), worst first.
+  - **Rehearsal, Listen, Print**: `server_code/StudyExtras.py`, pages `#rehearse`, `#listen`, `#print/<id>`. Free: 5 questions, 5 cards,
+    one sheet of 8. Longer needs lifetime access ($9 once, `lifetime_config.py`); gate off = everything open. Nothing that was free
+    before this round may ever move behind the gate.
+  - **Public pages** `/learn` and `/learn/<n>-<slug>` (`learn_pages.py`): only the modules in its list, never add one that isn't written
+    from a plainly public official source. "Try" links are `#try/<number>`.
+  - **Starter module 39** (`StarterModule.py`): added by an admin with the button on Profile, not automatically.
+  - Every sheet in the print CSS must stay under 259 mm high (Letter), or blank pages appear and two-sided printing breaks.
 
 ## Content (cards)
 

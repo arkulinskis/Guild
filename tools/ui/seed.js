@@ -10,22 +10,30 @@
   const button = (re) => $$('button').filter(vis).find((b) => re.test(b.textContent));
   const inputs = () => $$('.au-card input[type=text], .au-card input[type=email], .au-card input[type=password]').filter(vis);
   const A = { name: 'Local Admin', email: 'admin@caf-guide.test', password: 'Gd-local-admin-Kq7-2026x' };
+  const failed = () => vis($('.au-card .anvil-role-msg-error'));
+  const signIn = async () => {
+    await go('#auth', () => inputs().length === 2);
+    type(inputs()[0], A.email); type(inputs()[1], A.password);
+    $$('.au-card .anvil-role-btn-primary button').find(vis).click();
+    await until(() => location.hash === '#home' || failed(), 'sign in');
+    return location.hash === '#home';
+  };
+  let second = false;
   try {
     await until(() => window.UI_READY, 'start');
     if (!vis($('.qb-header'))) {
-      await go('#auth', () => inputs().length >= 2);
-      type(inputs()[0], A.email); type(inputs()[1], A.password);
-      $$('.au-card .anvil-role-btn-primary button').find(vis).click();
-      await until(() => location.hash === '#home' || vis($('.au-card .anvil-role-msg-error')), 'sign in');
-      if (location.hash !== '#home') {
+      if (!await signIn()) {
         await go('#auth/signup', () => inputs().length >= 3);
         const i = inputs(); type(i[0], A.name); type(i[1], A.email); type(i[2], A.password);
         const tick = $('.au-card input[type=checkbox]'); if (tick && !tick.checked) tick.click();
         $$('.au-card .anvil-role-btn-primary button').find(vis).click();
-        await until(() => !location.hash.startsWith('#auth') && window.UI_READY, 'signed up');
+        await until(() => (!location.hash.startsWith('#auth') && window.UI_READY) || failed(), 'signed up');
+        // nd.py check fills a desktop and a phone at the same time: the other one just made this account
+        if (location.hash.startsWith('#auth')) { second = true; await sleep(1500); if (!await signIn()) throw new Error('no sign-in after sign-up'); }
       }
     }
     await go('#home', () => $('.qb-home'));
+    for (let k = 0; second && k < 15 && $$('.qb-home .mod').length < 3; k++) { await sleep(2000); await go('#profile', () => $('.qb-prof')); await go('#home', () => $('.qb-home')); }
     if (!$$('.qb-home .mod').length) {
       await go('#profile', () => $('.qb-prof'));
       $$('.qb-prof details summary').find(vis).click(); await sleep(200);
@@ -38,11 +46,11 @@
       const m = $$('.qb-home .mod').pop().getAttribute('href');
       await go(m.replace('#collection/', '#module/'), () => vis($('.qb-study .intro-card')));
       button(/^\s*Start/).click();
-      for (let k = 0; k < 12; k++) {
-        await until(() => vis($('.qb-study .reveal')), 'card'); $('.qb-study .reveal button').click();
+      for (let k = 0; k < 12 && !vis($('.qb-study .summary-card')); k++) {
+        await until(() => vis($('.qb-study .reveal')) || vis($('.qb-study .summary-card')), 'card'); if (vis($('.qb-study .summary-card'))) break; $('.qb-study .reveal button').click();
         await until(() => vis($('.qb-study .back')), 'answer'); $(k % 4 === 1 ? '.qb-study .again' : '.qb-study .got').click(); await sleep(60);
       }
-      button(/Finish/).click();
+      if (button(/Finish/)) button(/Finish/).click();
       await until(() => /XP/.test(($('.qb-study .summary-card') || {}).textContent || ''), 'session saved');
     }
     await go('#home', () => $$('.qb-home .mod').length);

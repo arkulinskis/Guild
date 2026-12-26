@@ -39,7 +39,7 @@ class Collection(CollectionTemplate):
         n = self.dom_nodes
         anvil.js.get_dom_node(self.wrap).style.setProperty("--c", c.get("color") or "")
         if c.get("number"):
-            n["crumb_mod"].textContent = "Module %d%s" % (c["number"], (" of %d" % c["modules_total"]) if c.get("modules_total") else "")
+            n["crumb_mod"].textContent = "Module %d" % c["number"]
         self.title.text = c.get("title") or ""
         self.description.text = c.get("description") or ""
         self.description.visible = bool(c.get("description"))

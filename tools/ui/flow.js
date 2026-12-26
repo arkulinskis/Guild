@@ -64,7 +64,7 @@
     $('.qb-home .mod').click();
     await until(() => location.hash === colHref && window.UI_READY && $$('.qb-col .item').length, 'module page');
     ok(/^#collection\//.test(colHref) && text('.qb-col .anvil-role-page-title').length > 3, 'module page: #collection/<id> with its title');
-    ok(/Module \d+ of \d+/.test(text('.qb-col .crumbs')) && button(/Study this module/), 'module page: its number, and "Study this module"');
+    ok(/Module \d+/.test(text('.qb-col .crumbs')) && button(/Study this module/), 'module page: its number, and "Study this module"');
     const quizHref = $('.qb-col .item').getAttribute('href');
     $('.qb-col .item').click();
     await until(() => location.hash === quizHref && window.UI_READY && vis($('.qb-study .intro-card')), 'study intro');
