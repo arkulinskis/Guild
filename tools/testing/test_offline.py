@@ -75,6 +75,17 @@ for dev, when, c, knew, r in events:
 assert sorted(json.dumps(v) for v in ref.values()) == sorted(json.dumps(g) for g in truth)
 print("merge: 25 arrival orders, 3 devices, repeats: identical")
 
+# ---- an entry nobody can read is skipped; the answers around it arrive
+u = mk("odd"); me(u); S.get_me(D(0)); seqs.clear()
+real, C.report = C.report, lambda *a: {}["broken"]
+try:
+    res = send("odd-one1", [ev("odd-one1", "rate", at(0, -3), card=cards[0], knew=True, due=True, id=rid()), ev("odd-one1", "report", at(0, -2), card=cards[0], reason=["x"], lang=7),
+                         dict(ev("odd-one1", "rate", at(0, -2), card=cards[1], knew=True, due=True, id=rid()), day=None),
+                         ev("odd-one1", "session", at(0, -1), id=rid(), ratings="nonsense", quiz_id=5), ev("odd-one1", "rate", at(0, -1), card=cards[2], knew=True, due=True, id=rid())])
+finally:
+    C.report = real
+assert res["ok"] and res["done"] == 5 and res["gone"] == 1 and all(state(u, cards[i])[0] == 1 for i in range(3)), res
+
 # ---- a learner from before (no history): box, streak and counts stay, new answers go on top
 old = mk("old"); me(old); S.get_me(D(0))
 q0 = T.questions.get_by_id(cards[0])

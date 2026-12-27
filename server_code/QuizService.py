@@ -1209,7 +1209,7 @@ def _finish_session(user, quiz_id, ratings, today=None, collection_id=None, kind
     this session: a second time (its answer got lost on the way back) adds nothing. late = (day, time) for a session done
     without a signal, checked by Offline: it counts on its own day."""
     today = late[0] if late else _client_today(today)
-    ratings = [r for r in (ratings or [])[:1000] if isinstance(r, dict) and r.get("question_id")]
+    ratings = [r for r in (ratings if isinstance(ratings, (list, tuple)) else [])[:1000] if isinstance(r, dict) and r.get("question_id")]
     sid = _rid(sid) if not _is_guest(user) and _has("sessions", "sid") else None
     if not _is_guest(user):
         _lock(user)

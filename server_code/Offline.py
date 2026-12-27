@@ -134,7 +134,13 @@ def _sync(user, device, events, offset, now, today):
         if e["seq"] <= last:
             continue  # came through before; only the answer to it got lost
         at, day = _times(e, offset, now)
-        _take(user, e, at, day, out)
+        try:
+            _take(user, e, at, day, out)
+        except (TypeError, ValueError, KeyError, AttributeError, IndexError) as x:
+            # One entry that makes no sense must not hold back every answer behind it for ever. Anything else (no database,
+            # two saves at once) still stops the whole call, and the device sends it all again.
+            print("offline_sync skipped %r: %r" % (e.get("k"), x))
+            out["gone"] += 1
         last = e["seq"]
     dev.update(last_seq=last, synced=now)
     states = {}
