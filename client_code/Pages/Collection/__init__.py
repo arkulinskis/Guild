@@ -1,5 +1,6 @@
 from anvil import *
 import anvil.js
+import anvil.server
 from anvil.js import window
 
 from ._anvil_designer import CollectionTemplate
@@ -24,6 +25,8 @@ class Collection(CollectionTemplate):
         self.data: dict = {}
         try:
             self.data = state.learn("get_collection", self.col_id, state.today()) if self.col_id else {}
+        except anvil.server.AppOfflineError:
+            raise  # the router opens the page for studying without a signal
         except Exception as e:
             print("get_collection failed: %r" % (e,))
             state.toast("Could not load this module: %s" % e, "error")

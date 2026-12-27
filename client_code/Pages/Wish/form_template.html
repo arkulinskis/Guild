@@ -1,0 +1,24 @@
+<anvil-form layout="CAF_Guide.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap cg-page cg-wish">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="#ways"><i class="ic ic-back"></i> All ways to study</a></nav>
+      <h1>What I wish I knew</h1>
+      <p class="cg-lead">Small things that help before basic training. Each tip says who wrote it: the app, or a member whose tip was read first. Nobody here speaks for the Canadian Armed Forces.</p>
+      <div class="cg-tips" anvil:dom-node="tips"></div>
+      <section class="cg-suggest" anvil:name="form_part">
+        <h2>Add yours</h2>
+        <p>Study habits, packing, fitness, keeping your head. <strong>Never places, units, names, dates or how anything is done on duty.</strong> The app's owner reads every tip before it shows, and it shows without your name.</p>
+        <div class="cg-chips" role="group" aria-label="What it is about">
+          <button type="button" class="plan-chip" data-v="study" anvil:name="c_study" anvil:on-dom:click="self.cat_click">Studying</button>
+          <button type="button" class="plan-chip" data-v="pack" anvil:name="c_pack" anvil:on-dom:click="self.cat_click">Packing</button>
+          <button type="button" class="plan-chip" data-v="fit" anvil:name="c_fit" anvil:on-dom:click="self.cat_click">Getting fit</button>
+          <button type="button" class="plan-chip" data-v="head" anvil:name="c_head" anvil:on-dom:click="self.cat_click">Keeping your head</button>
+        </div>
+        <label class="ui-field"><span>Your tip</span><anvil-component type="TextArea" name="tip_box"></anvil-component></label>
+        <p class="cg-found" anvil:dom-node="found" aria-live="polite"></p>
+        <div class="ui-row"><anvil-component type="Button" name="send_button" prop:text="Send it for reading" prop:role='["btn", "btn-primary"]'></anvil-component><span class="muted small" anvil:dom-node="left"></span></div>
+      </section>
+      <p class="cg-join" anvil:name="sign_part">Have one to add? <a href="#auth">Sign in</a> and the form appears here.</p>
+    </div>
+  </anvil-block>
+</anvil-form>

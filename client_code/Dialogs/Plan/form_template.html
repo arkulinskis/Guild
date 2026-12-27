@@ -28,6 +28,17 @@
       </div>
     </div>
 
+    <div class="cg-most" anvil:name="most_part">
+      <p class="plan-for" id="plan-most">New cards a day, at most</p>
+      <div class="ui-seg" role="group" aria-labelledby="plan-most">
+        <button type="button" data-v="10" anvil:name="m10" anvil:on-dom:click="self.most_click">10</button>
+        <button type="button" data-v="20" anvil:name="m20" anvil:on-dom:click="self.most_click">20</button>
+        <button type="button" data-v="30" anvil:name="m30" anvil:on-dom:click="self.most_click">30</button>
+        <button type="button" data-v="40" anvil:name="m40" anvil:on-dom:click="self.most_click">40</button>
+      </div>
+      <p class="ui-hint">With a date, each day gets its own set. If this number is too low to finish in time, the plan says so.</p>
+    </div>
+
     <anvil-component type="Label" name="message" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
     <div class="ui-row end">
       <anvil-component type="Button" name="cancel_button" prop:text="Cancel" prop:role='["btn", "btn-ghost"]'></anvil-component>

@@ -50,9 +50,12 @@ def replay(history):
     return state
 
 
+def _new_history(state, event):
+    return {"b": state or None, "h": [], "f": None if state else event[1]}
+
+
 def add(history, state, event):
-    if not history:
-        history = {"b": state or None, "h": [], "f": None if state else event[1]}
+    history = history or _new_history(state, event)
     base, events = history["b"], list(history["h"])
     if any(e[4] == event[4] for e in events):
         return replay(history), history, False

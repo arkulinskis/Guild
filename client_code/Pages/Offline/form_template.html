@@ -1,0 +1,41 @@
+<anvil-form layout="CAF_Guide.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap cg-page cg-off">
+      <h1 anvil:dom-node="title"></h1>
+      <p class="cg-lead" anvil:dom-node="lead"></p>
+      <div anvil:name="start_part" class="cg-offstart">
+        <anvil-component type="Button" name="keep_button" prop:text="Keep my cards on this device" prop:role='["btn", "btn-primary", "btn-lg"]'></anvil-component>
+        <p class="muted">About 1 MB. On a shared computer, sign out when you are done: that clears it all.</p>
+      </div>
+      <p class="cg-progress" anvil:dom-node="progress" role="status" hidden></p>
+      <div anvil:name="study_part">
+        <nav class="cg-ways nd-rows cg-sets" aria-label="Today" anvil:dom-node="sets"></nav>
+        <h2>Modules on this device</h2>
+        <ul class="cg-offmods" anvil:dom-node="mods"></ul>
+      </div>
+      <section anvil:name="saved_part" class="cg-savedbox">
+        <h2>What this device holds</h2>
+        <p anvil:dom-node="wait" class="cg-wait"></p>
+        <p anvil:dom-node="others" class="muted"></p>
+        <ul anvil:dom-node="saved"></ul>
+        <div class="ui-row">
+          <anvil-component type="Button" name="send_button" prop:text="Send them now" prop:role='["btn", "btn-primary"]'></anvil-component>
+          <span class="ui-row tight" anvil:name="manage_part">
+            <anvil-component type="Button" name="update_button" prop:text="Update the cards" prop:role='["btn"]'></anvil-component>
+            <anvil-component type="Button" name="remove_button" prop:text="Remove them" prop:role='["btn", "btn-ghost"]'></anvil-component>
+          </span>
+        </div>
+        <p class="muted small">Signing out sends what is waiting and then clears all of this. The cards update themselves when you open the app with a signal.</p>
+      </section>
+      <section anvil:name="guest_part">
+        <p class="ui-note" anvil:dom-node="guest_text"></p>
+        <p anvil:name="guest_link"><a class="ui-btn primary" href="#auth">Sign in or create an account</a></p>
+      </section>
+      <nav class="cg-ways nd-rows" aria-label="Works without a signal" anvil:name="public_part">
+        <a href="#quick"><i class="ic ic-play"></i><span><strong>Quick-fire ranks</strong><small>Two seconds to say each rank</small></span></a>
+        <a href="#sounds"><i class="ic ic-volume"></i><span><strong>Sound it out</strong><small>Ranks, commands and the alphabet, in writing and with this device's voice</small></span></a>
+        <a href="#packing"><i class="ic ic-check"></i><span><strong>Packing and papers</strong><small>The list with your ticks</small></span></a>
+      </nav>
+    </div>
+  </anvil-block>
+</anvil-form>

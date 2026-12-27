@@ -6,8 +6,8 @@ from ... import router, state
 
 def session_href(r):
     """A finished session links back to what was studied: the part, the whole module, or the daily review, or its kind of session."""
-    if r.get("kind") in ("tough", "rehearsal"):
-        return router.href("tough" if r["kind"] == "tough" else "rehearse")
+    if r.get("kind") in ("tough", "rehearsal", "weak", "today"):
+        return router.href("rehearse" if r["kind"] == "rehearsal" else r["kind"])
     if r.get("quiz_id"):
         return router.href("quiz", r["quiz_id"])
     if r.get("collection_id"):

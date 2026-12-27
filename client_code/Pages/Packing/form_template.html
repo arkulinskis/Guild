@@ -1,0 +1,26 @@
+<anvil-form layout="CAF_Guide.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap cg-page cg-packing">
+      <nav class="crumbs cg-noprint" aria-label="Breadcrumb"><a href="#ways"><i class="ic ic-back"></i> All ways to study</a></nav>
+      <div class="cg-packhead">
+        <div>
+          <h1>Packing and papers</h1>
+          <p class="cg-lead">For basic training at the recruit school in Saint-Jean, item by item from <a href="https://www.canada.ca/" target="_blank" rel="noopener" anvil:dom-node="src">the school's public joining instructions</a> (page dated <span anvil:dom-node="dated"></span>, read <span anvil:dom-node="read"></span>).</p>
+        </div>
+        <div class="cg-wins"><strong>Your own joining instructions always win.</strong> The papers your recruiting centre gives you are for you and your course. If they say something else, or you train somewhere else, follow them and ask your recruiting centre.</div>
+      </div>
+      <div class="ui-row cg-noprint cg-packbar">
+        <strong anvil:dom-node="count" aria-live="polite"></strong>
+        <anvil-component type="Button" name="print_button" prop:text="Print the list" prop:role='["btn", "btn-sm"]'></anvil-component>
+        <anvil-component type="Button" name="reset_button" prop:text="Untick all" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component>
+        <span class="muted small">Ticks stay on this device only.</span>
+      </div>
+      <div class="cg-packs" anvil:dom-node="lists" anvil:on-dom:change="self.tick"></div>
+      <section class="cg-leave">
+        <h2>Leave at home</h2>
+        <ul anvil:dom-node="leave"></ul>
+      </section>
+      <p class="cg-srcline">Keep the receipt if you pay for extra baggage on a trip your recruiting centre arranged: the page says you claim it back in week 1. Everything here is from <a href="https://www.canada.ca/" target="_blank" rel="noopener" anvil:dom-node="src2">that one page</a>. This app is unofficial, so check the page again shortly before you leave.</p>
+    </div>
+  </anvil-block>
+</anvil-form>

@@ -1,0 +1,66 @@
+<anvil-form layout="CAF_Guide.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap cg-page cg-quick">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="#ways"><i class="ic ic-back"></i> <span anvil:dom-node="crumb_text">All ways to study</span></a></nav>
+      <div anvil:name="setup">
+        <h1>Quick-fire ranks</h1>
+        <p class="cg-lead">Say the answer before the bar runs out. Then it shows, and you mark yourself. The ones you miss come back until you know them.</p>
+        <div class="cg-setrows">
+          <div class="cg-opts"><span id="cg-q1">Service</span>
+            <div class="ui-seg" role="group" aria-labelledby="cg-q1">
+              <button type="button" data-v="army" anvil:name="s_army" anvil:on-dom:click="self.side_click">Army and Air Force</button>
+              <button type="button" data-v="navy" anvil:name="s_navy" anvil:on-dom:click="self.side_click">Navy</button>
+            </div></div>
+          <div class="cg-opts"><span id="cg-q2">Seconds to answer</span>
+            <div class="ui-seg" role="group" aria-labelledby="cg-q2">
+              <button type="button" data-v="2" anvil:name="t2" anvil:on-dom:click="self.secs_click">2</button>
+              <button type="button" data-v="3" anvil:name="t3" anvil:on-dom:click="self.secs_click">3</button>
+              <button type="button" data-v="5" anvil:name="t5" anvil:on-dom:click="self.secs_click">5</button>
+              <button type="button" data-v="0" anvil:name="t0" anvil:on-dom:click="self.secs_click">No clock</button>
+            </div></div>
+          <div class="cg-opts"><span id="cg-q3">Questions</span>
+            <div class="cg-chips" role="group" aria-labelledby="cg-q3">
+              <button type="button" class="plan-chip" data-v="abbr" anvil:name="k_abbr" anvil:on-dom:click="self.kind_click">Abbreviations</button>
+              <button type="button" class="plan-chip" data-v="next" anvil:name="k_next" anvil:on-dom:click="self.kind_click">Next rank up</button>
+              <button type="button" class="plan-chip" data-v="pair" anvil:name="k_pair" anvil:on-dom:click="self.kind_click">Navy and Army pairs</button>
+              <button type="button" class="plan-chip" data-v="badge" anvil:name="k_badge" anvil:on-dom:click="self.kind_click">Shoulder badges, in words</button>
+              <button type="button" class="plan-chip" data-v="fr" anvil:name="k_fr" anvil:on-dom:click="self.kind_click">English to French</button>
+            </div></div>
+        </div>
+        <div class="ui-row cg-go">
+          <anvil-component type="Button" name="start_button" prop:text="Start" prop:role='["btn", "btn-primary", "btn-lg"]'></anvil-component>
+          <span class="muted" anvil:dom-node="pool"></span>
+        </div>
+        <p class="muted" anvil:dom-node="best"></p>
+        <p class="cg-srcline">Ranks and abbreviations: <a href="https://www.canada.ca/" target="_blank" rel="noopener" anvil:dom-node="ranks_src">canada.ca, English</a> and <a href="https://www.canada.ca/" target="_blank" rel="noopener" anvil:dom-node="fr_src">French</a>. Badges: <a href="https://www.canada.ca/" target="_blank" rel="noopener" anvil:dom-node="dress_src">the public dress manual</a>. Read <span anvil:dom-node="read"></span>. Real badges are protected, so this page only describes them.</p>
+        <p class="cg-join" anvil:name="join">There are 37 modules of cards behind this. <a href="#auth">Sign in or try them as a guest</a>.</p>
+      </div>
+
+      <div anvil:name="play" class="cg-play">
+        <div class="cg-runhead"><span anvil:dom-node="count"></span><anvil-component type="Button" name="stop_button" prop:text="Stop" prop:role='["btn", "btn-ghost", "btn-sm"]'></anvil-component></div>
+        <div class="cg-clockbar" anvil:dom-node="clock" aria-hidden="true"><i></i></div>
+        <p class="cg-small"><span anvil:dom-node="small"></span> <span class="badge warn" anvil:dom-node="again">again</span></p>
+        <p class="cg-ask" anvil:dom-node="ask" aria-live="polite"></p>
+        <p class="cg-ans" anvil:dom-node="answer" aria-live="polite"></p>
+        <div anvil:name="show_row"><anvil-component type="Button" name="show_button" prop:text="Show answer" prop:role='["btn", "btn-primary", "btn-lg"]'></anvil-component></div>
+        <div class="cg-two" anvil:name="mark_row">
+          <button type="button" class="ui-btn again" anvil:name="missed_mark" anvil:on-dom:click="self.missed_click"><i class="ic ic-refresh"></i> Missed</button>
+          <button type="button" class="ui-btn got" anvil:name="knew_button" anvil:on-dom:click="self.knew_click"><i class="ic ic-check"></i> Knew it</button>
+        </div>
+        <p class="keys"><kbd>Space</kbd> show answer · <kbd>1</kbd> missed · <kbd>2</kbd> knew it</p>
+      </div>
+
+      <div anvil:name="done">
+        <h1>Round done</h1>
+        <p class="cg-score"><b anvil:dom-node="score"></b> first time</p>
+        <div class="ui-row cg-go">
+          <anvil-component type="Button" name="again_button" prop:text="Another round" prop:role='["btn", "btn-primary"]'></anvil-component>
+          <anvil-component type="Button" name="missed_button" prop:text="Only the ones I missed" prop:role='["btn"]'></anvil-component>
+          <anvil-component type="Button" name="setup_button" prop:text="Change the round" prop:role='["btn", "btn-ghost"]'></anvil-component>
+        </div>
+        <h2 anvil:dom-node="missed_h" class="cg-past">Came back at least once</h2>
+        <ul class="cg-pairs" anvil:dom-node="missed"></ul>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

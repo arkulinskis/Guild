@@ -1,0 +1,83 @@
+<anvil-form layout="CAF_Guide.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap cg-page cg-partner">
+      <nav class="crumbs" aria-label="Breadcrumb" anvil:name="crumb"><a href="#ways"><i class="ic ic-back"></i> All ways to study</a></nav>
+
+      <div anvil:name="menu_part">
+        <h1>Quiz a partner</h1>
+        <p class="cg-lead">Sit together or call each other. One of you sees the answer and marks what the other says, then you swap. Your partner needs no account.</p>
+        <div class="cg-make">
+          <label class="ui-field"><span>Your first name or initials</span><anvil-component type="TextBox" name="name_box"></anvil-component></label>
+          <label class="ui-field"><span>Cards from</span><anvil-component type="DropDown" name="deck_drop"></anvil-component></label>
+          <div class="cg-opts"><span id="cg-z">Cards</span><div class="ui-seg" role="group" aria-labelledby="cg-z">
+            <button type="button" data-v="6" anvil:name="z6" anvil:on-dom:click="self.size_click">6</button>
+            <button type="button" data-v="10" class="on" anvil:name="z10" anvil:on-dom:click="self.size_click">10</button>
+            <button type="button" data-v="20" anvil:name="z20" anvil:on-dom:click="self.size_click">20</button></div></div>
+          <anvil-component type="Button" name="make_button" prop:text="Make a link" prop:role='["btn", "btn-primary", "btn-lg"]'></anvil-component>
+        </div>
+        <p class="muted small">A link works for one other person and seven days, and you can close it any time. It shows the name you type here and the deck. It never shows your email, your plan, a date, a place or a unit, and there is no chat.</p>
+        <h2 anvil:dom-node="links_h">Open links</h2>
+        <ul class="cg-links" anvil:dom-node="links" anvil:on-dom:click="self.links_click"></ul>
+      </div>
+
+      <div anvil:name="account_part" class="ui-empty">
+        <h1>Quiz a partner</h1>
+        <p anvil:dom-node="account_text">One of you needs an account to make the link. The other one just opens it.</p>
+        <p anvil:name="account_link"><a class="ui-btn primary" href="#auth">Sign in or create an account</a></p>
+      </div>
+
+      <div anvil:name="wait_part">
+        <h1 anvil:dom-node="wait_h">One moment</h1>
+        <div anvil:name="share_part">
+          <p class="cg-url" anvil:dom-node="url"></p>
+          <div class="ui-row"><anvil-component type="Button" name="copy_button" prop:text="Copy the link" prop:role='["btn", "btn-primary"]'></anvil-component>
+            <button type="button" class="ui-btn ghost" anvil:on-dom:click="self.close_click">Close this link</button></div>
+          <p class="muted"><span anvil:dom-node="until"></span> The deck starts here by itself when your partner has opened it.</p>
+        </div>
+      </div>
+
+      <div anvil:name="join_part">
+        <h1>Quiz each other</h1>
+        <p class="cg-lead" anvil:dom-node="invite"></p>
+        <div class="cg-tryrow cg-joinrow">
+          <anvil-component type="TextBox" name="join_box" prop:placeholder="Your first name or initials"></anvil-component>
+          <anvil-component type="Button" name="join_button" prop:text="Start" prop:role='["btn", "btn-primary"]'></anvil-component>
+        </div>
+        <p class="muted small">Just a first name or initials, so you both know whose turn it is. It is deleted when the link ends. CAF Guide is an unofficial study app made by a civilian.</p>
+      </div>
+
+      <div anvil:name="room_part">
+        <div class="cg-runhead"><span anvil:dom-node="room_count"></span><button type="button" class="ui-btn sm ghost" anvil:on-dom:click="self.close_click">End</button></div>
+        <h1 class="cg-role" anvil:dom-node="room_role" tabindex="-1"></h1>
+        <p class="muted" anvil:dom-node="room_how"></p>
+        <p class="cg-ask" anvil:dom-node="room_q" aria-live="polite"></p>
+        <p class="cg-ans" anvil:dom-node="room_a"></p>
+        <p class="muted" anvil:dom-node="room_e"></p>
+        <div class="cg-three" anvil:name="mark_row">
+          <button type="button" class="ui-btn again" data-m="0" anvil:on-dom:click="self.mark_click">Missed</button>
+          <button type="button" class="ui-btn" data-m="1" anvil:on-dom:click="self.mark_click">Partly</button>
+          <button type="button" class="ui-btn got" data-m="2" anvil:on-dom:click="self.mark_click">Knew it</button>
+        </div>
+        <p class="cg-last" anvil:dom-node="room_last"></p>
+        <p class="ui-note" anvil:dom-node="signal" hidden>No signal. This goes on by itself when it is back.</p>
+      </div>
+
+      <div anvil:name="over_part">
+        <h1>That was the deck</h1>
+        <ul class="cg-over" anvil:dom-node="over_rows"></ul>
+        <h2 anvil:dom-node="over_missed_h">Yours to look at again</h2>
+        <ul class="cg-pairs" anvil:dom-node="over_missed"></ul>
+        <div class="ui-row cg-go">
+          <anvil-component type="Button" name="repeat_button" prop:text="Put these in my review" prop:role='["btn", "btn-primary"]'></anvil-component>
+          <button type="button" class="ui-btn" anvil:on-dom:click="self.close_click">Close the link</button>
+        </div>
+      </div>
+
+      <div anvil:name="gone_part" class="ui-empty">
+        <h1 anvil:dom-node="gone_h">This link has ended</h1>
+        <p anvil:dom-node="gone_text">Links run for a week or until one of you closes them. The names and marks are deleted.</p>
+        <a class="ui-btn primary" href="#ways">See the other ways to study</a>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

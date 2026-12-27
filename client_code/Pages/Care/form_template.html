@@ -1,0 +1,43 @@
+<anvil-form layout="CAF_Guide.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap cg-page cg-care">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="#curriculum"><i class="ic ic-back"></i> Manage curriculum</a></nav>
+      <h1>Card care</h1>
+      <div class="ui-seg" role="group" aria-label="What to look after">
+        <button type="button" data-v="reports" anvil:name="t_reports" anvil:on-dom:click="self.tab_click">Reports</button>
+        <button type="button" data-v="french" anvil:name="t_french" anvil:on-dom:click="self.tab_click">French</button>
+        <button type="button" data-v="tips" anvil:name="t_tips" anvil:on-dom:click="self.tab_click">Tips</button>
+      </div>
+      <section anvil:name="reports_part" aria-label="Reports">
+        <p class="muted">Most reported first. Check the source before you change a card: an edit is live for everyone at once.</p>
+        <ul class="cg-carelist" anvil:dom-node="reports" anvil:on-dom:click="self.reports_click"></ul>
+      </section>
+      <section anvil:name="french_part" aria-label="French">
+        <p class="muted">Pick a module to see each card in both languages. Differing numbers and abbreviations are pointed out for you to judge. Learners see a French version only after you approve it, and it goes back to waiting when the English card changes.</p>
+        <ul class="cg-frmods" anvil:dom-node="fr_mods" anvil:on-dom:click="self.mods_click"></ul>
+        <div anvil:name="fr_cards_part">
+          <div class="cg-frtools">
+            <div class="ui-seg" role="group" aria-label="Show cards">
+              <button type="button" data-v="all" anvil:name="f_all" anvil:on-dom:click="self.filter_click">All</button>
+              <button type="button" data-v="none" anvil:name="f_none" anvil:on-dom:click="self.filter_click">No French</button>
+              <button type="button" data-v="draft" anvil:name="f_draft" anvil:on-dom:click="self.filter_click">Drafts</button>
+              <button type="button" data-v="stale" anvil:name="f_stale" anvil:on-dom:click="self.filter_click">English changed</button>
+              <button type="button" data-v="check" anvil:name="f_check" anvil:on-dom:click="self.filter_click">To check</button>
+              <button type="button" data-v="approved" anvil:name="f_approved" anvil:on-dom:click="self.filter_click">Shown</button>
+            </div>
+            <div class="ui-row">
+              <anvil-component type="Button" name="export_button" prop:text="Download cards without French" prop:role='["btn", "btn-sm"]'></anvil-component>
+              <anvil-component type="FileLoader" name="import_loader" prop:text="Load translated file" prop:file_types=".json" prop:role='["btn", "btn-sm"]'></anvil-component>
+              <anvil-component type="CheckBox" name="machine_box" prop:text="A machine translated it" prop:checked="true"></anvil-component>
+            </div>
+          </div>
+          <ul class="cg-carelist" anvil:dom-node="fr_cards" anvil:on-dom:click="self.cards_click"></ul>
+        </div>
+      </section>
+      <section anvil:name="tips_part" aria-label="Tips">
+        <p class="muted">Show a tip only when it says nothing about places, units, people, dates or how things are done on duty. It appears without the member's name.</p>
+        <ul class="cg-carelist" anvil:dom-node="tips" anvil:on-dom:click="self.tips_click"></ul>
+      </section>
+    </div>
+  </anvil-block>
+</anvil-form>

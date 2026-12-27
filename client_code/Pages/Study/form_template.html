@@ -75,6 +75,7 @@
                 <span class="badge" anvil:dom-node="m_part"></span>
                 <span class="badge warn" anvil:dom-node="m_new">new</span>
                 <span class="badge" anvil:dom-node="m_again">again</span>
+                <anvil-component type="Button" name="lang_button" prop:text="Français" prop:role='["btn", "btn-ghost", "btn-sm"]' prop:visible="false"></anvil-component>
                 <span class="level" title="How well you know this card" role="img" anvil:dom-node="level"><i anvil:dom-node="d1"></i><i anvil:dom-node="d2"></i><i anvil:dom-node="d3"></i><i anvil:dom-node="d4"></i><i anvil:dom-node="d5"></i></span>
               </div>
               <anvil-component type="Label" name="qtext" prop:role='["qtext"]'></anvil-component>
@@ -95,6 +96,21 @@
               </div>
               <anvil-component type="Label" name="answer" prop:role='["answer"]'></anvil-component>
               <anvil-component type="Label" name="explanation" prop:role='["expl"]'></anvil-component>
+              <div class="cg-srcrow">
+                <a href="https://www.canada.ca/" target="_blank" rel="noopener" anvil:dom-node="card_src"><i class="ic ic-link" aria-hidden="true"></i> Public source: <span anvil:dom-node="card_src_host"></span></a>
+                <anvil-component type="Button" name="report_button" prop:text="Report an error" prop:role='["btn", "btn-ghost", "btn-sm"]'></anvil-component>
+              </div>
+              <div class="cg-report" anvil:name="report_part">
+                <p role="status"><strong>Reported, thank you.</strong> If you like, say what is wrong:</p>
+                <div class="cg-chips" role="group" aria-label="What is wrong">
+                  <button type="button" class="plan-chip" data-w="wrong" anvil:name="why_wrong" anvil:on-dom:click="self.why_click">The answer is wrong</button>
+                  <button type="button" class="plan-chip" data-w="old" anvil:name="why_old" anvil:on-dom:click="self.why_click">It has changed</button>
+                  <button type="button" class="plan-chip" data-w="unclear" anvil:name="why_unclear" anvil:on-dom:click="self.why_click">Hard to understand</button>
+                  <button type="button" class="plan-chip" data-w="typo" anvil:name="why_typo" anvil:on-dom:click="self.why_click">Spelling</button>
+                  <button type="button" class="plan-chip" data-w="french" anvil:name="why_french" anvil:on-dom:click="self.why_click">The French</button>
+                </div>
+                <p class="muted small">There is no text box on purpose. Never type or send anything restricted, or anything about yourself or your unit, in this app.</p>
+              </div>
               <div class="rate">
                 <button type="button" class="ui-btn again" anvil:name="again_button" anvil:on-dom:click="self.again_click"><span><i class="ic ic-refresh"></i> Still learning</span><small>keep it in rotation</small></button>
                 <button type="button" class="ui-btn got" anvil:name="got_button" anvil:on-dom:click="self.got_click"><span><i class="ic ic-check"></i> Got it</span><small anvil:dom-node="gap_text"></small></button>

@@ -18,7 +18,7 @@ hmcs|ncsm|task force|bataillon|peloton|escadron|r[eé]giment"""
 DUTY = """password|passcode|pass code|radio|frequency|callsign|call sign|patrol|sentry|guard duty|convoy|deploy\\w*|operation|exercise|
 classified|secret|restricted|protected|opsec|weapon\\w*|rifle|ammo|ammunition|grenade|magazine|gate|access card|security clearance|
 floor plan|range day|schedule|timetable|procedure|drill sergeant|route"""
-MONTHS = "january|february|march|april|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday"
+MONTHS = "january|february|april|june|july|august|september|october|november|december|\\d{1,2} (?:march|may)|(?:march|may) \\d{1,2}"  # not the verbs
 RANKS = "private|corporal|master corporal|sergeant|warrant|lieutenant|captain|major|colonel|general|sgt|cpl|mcpl|lt|capt|maj|wo|mwo|cwo|instructor"
 
 
@@ -30,8 +30,8 @@ RULES = [
     (_rx(PLACES), "Leave out places, bases and schools (\"%s\")."),
     (_rx(UNITS), "Leave out units and formations (\"%s\")."),
     (_rx(DUTY), "Leave out anything about duty, equipment or procedures (\"%s\")."),
-    (_rx(MONTHS), "Leave out dates and days (\"%s\")."),
-    (re.compile(r"\b(?:19|20)\d\d\b|\b\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?\b|\b\d{1,2}(?::|h)\d{2}\b|\b\d{4} ?h(?:ours|rs)?\b", re.I),
+    (_rx(MONTHS), "Leave out dates (\"%s\")."),
+    (re.compile(r"\b(?:19|20)\d\d\b|\b\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\b|\b\d{1,2}\.\d{1,2}\.\d{2,4}\b|\b\d{1,2}(?::|h)\d{2}\b|\b\d{4} ?h(?:ours|rs)?\b", re.I),
      "Leave out dates and times (\"%s\")."),
     (re.compile(r"\S+@\S+|https?://\S+|www\.\S+|\b[\w-]+\.(?:com|ca|org|net|me|gg)\b|(?<!\w)@\w+", re.I), "Leave out links, emails and accounts (\"%s\")."),
     (re.compile(r"\d[\d\s().-]{6,}\d"), "Leave out long numbers (\"%s\")."),

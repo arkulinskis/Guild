@@ -7,7 +7,7 @@ state and the Privacy & Terms kit is told.
 import anvil.server
 import anvil.users
 
-from . import legal, state
+from . import legal, offline, state
 
 AUTH_ERRORS = [
     (anvil.users.UserExists, "An account with that email already exists. Try signing in."),
@@ -94,6 +94,8 @@ def _signed_in():
         me = anvil.server.call("update_profile", display_name=name)["me"]
     state.pending_name(clear=True)
     state.set_me(me)
+    offline.start(me)
+    offline.flush_soon()
     legal.refresh_soon()  # records the sign-up tick box, or reminds people to review new terms
     return {"ok": True, "claimed": (claimed or {}).get("error") or claim_message(claimed)}
 
@@ -161,11 +163,18 @@ def try_as_guest():
 
 
 def sign_out():
-    """Sign out, or leave guest mode (guest progress is discarded)."""
+    """Sign out, or leave guest mode (guest progress is discarded). Signing out clears what this device kept, after sending
+    the answers that still wait. False = the learner chose to stay."""
     if state.is_guest():
         _end_guest()
         state.keep_guest(None)
     else:
-        anvil.users.logout()
+        if not offline.sign_out():
+            return False
+        try:
+            anvil.users.logout()
+        except anvil.server.AppOfflineError:
+            offline.lost()
         state.set_me(None)
     legal.signed_out()
+    return True

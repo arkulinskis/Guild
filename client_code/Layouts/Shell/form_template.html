@@ -23,8 +23,8 @@ layout_metadata:
             <anvil-component type="Label" name="menu_email" prop:role='["menu-email"]'></anvil-component>
           </div>
           <a href="#profile"><i class="ic ic-user"></i>Your profile</a>
-          <a href="#rehearse"><i class="ic ic-clock"></i>Rehearsal</a>
-          <a href="#listen"><i class="ic ic-volume"></i>Listen</a>
+          <a href="#ways"><i class="ic ic-grid"></i>All ways to study</a>
+          <a href="#offline"><i class="ic ic-download"></i>Study without a signal</a>
           <button type="button" anvil:name="lifetime_link" anvil:on-dom:click="self.lifetime_click"><i class="ic ic-star"></i>Lifetime access</button>
           <a href="#curriculum" anvil:name="admin_link"><i class="ic ic-book"></i>Manage curriculum</a>
           <button type="button" anvil:on-dom:click="self.feedback_click"><i class="ic ic-chat"></i>Submit feedback</button>
@@ -37,6 +37,7 @@ layout_metadata:
       <span><strong>Guest mode.</strong> Your progress is kept until you close this tab, or create an account to keep it.</span>
       <button type="button" anvil:on-dom:click="self.keep_click">Sign in or create an account</button>
     </div>
+    <div class="guest" anvil:name="offline_strip"><span><strong>No signal.</strong> You can keep studying: answers stay on this device until they reach your account.</span><a href="#offline">What works now</a></div>
   </header>
 
   <div id="qb-dict" role="dialog" aria-labelledby="qb-dict-title" class="qb-dict" anvil:name="lookup">

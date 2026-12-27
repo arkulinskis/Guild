@@ -1,0 +1,46 @@
+<anvil-form layout="CAF_Guide.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap cg-page cg-sounds">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="#ways"><i class="ic ic-back"></i> All ways to study</a></nav>
+      <div class="cg-soundhead">
+        <h1>Sound it out</h1>
+        <div class="cg-soundset">
+          <div class="ui-seg" role="group" aria-label="What to hear">
+            <button type="button" data-v="letters" anvil:name="t_letters" anvil:on-dom:click="self.tab_click">Alphabet</button>
+            <button type="button" data-v="ranks" anvil:name="t_ranks" anvil:on-dom:click="self.tab_click">Ranks</button>
+            <button type="button" data-v="commands" anvil:name="t_commands" anvil:on-dom:click="self.tab_click">Commands</button>
+          </div>
+          <div class="ui-seg" role="group" aria-label="Language">
+            <button type="button" data-v="en" anvil:name="l_en" anvil:on-dom:click="self.lang_click">English</button>
+            <button type="button" data-v="fr" anvil:name="l_fr" anvil:on-dom:click="self.lang_click" lang="fr-CA">Français</button>
+          </div>
+          <div class="ui-seg" role="group" aria-label="Service" anvil:name="side_part">
+            <button type="button" data-v="army" anvil:name="sd_army" anvil:on-dom:click="self.side_click">Army and Air Force</button>
+            <button type="button" data-v="navy" anvil:name="sd_navy" anvil:on-dom:click="self.side_click">Navy</button>
+          </div>
+        </div>
+      </div>
+      <div class="cg-voice" anvil:name="voice_part">
+        <label class="ui-field"><span>Voice on this device</span><anvil-component type="DropDown" name="voice_drop"></anvil-component></label>
+        <div class="ui-seg" role="group" aria-label="Speed">
+          <button type="button" data-v="0.7" anvil:name="r_slow" anvil:on-dom:click="self.rate_click">Slow</button>
+          <button type="button" data-v="1" anvil:name="r_mid" anvil:on-dom:click="self.rate_click">Normal</button>
+          <button type="button" data-v="1.2" anvil:name="r_fast" anvil:on-dom:click="self.rate_click">Fast</button>
+        </div>
+        <anvil-component type="Button" name="all_button" prop:text="Play them all" prop:role='["btn"]'></anvil-component>
+        <p class="muted small" anvil:dom-node="voice_note"></p>
+      </div>
+      <p class="ui-note" anvil:name="no_voice">This browser can't read text aloud. The written sounds below still work.</p>
+      <div class="cg-spell" anvil:name="spell_part">
+        <h2>Spell a word</h2>
+        <div class="cg-tryrow">
+          <anvil-component type="TextBox" name="spell_box" prop:placeholder="Tremblay"></anvil-component>
+          <anvil-component type="Button" name="spell_button" prop:text="Say it" prop:role='["btn", "btn-primary"]'></anvil-component>
+        </div>
+        <p class="cg-spelled" anvil:dom-node="spelled" aria-live="polite"></p>
+      </div>
+      <ul class="cg-sayrows" anvil:dom-node="rows" anvil:on-dom:click="self.row_click"></ul>
+      <p class="cg-srcline" anvil:dom-node="about"></p>
+    </div>
+  </anvil-block>
+</anvil-form>

@@ -55,7 +55,13 @@
     }
     await go('#home', () => $$('.qb-home .mod').length);
     const col = $$('.qb-home .mod').pop().getAttribute('href'), id = col.replace('#collection/', '');
-    window.SEED = { pages: ['#home', col, '#module/' + id, '#review', '#rehearse', '#listen', '#print/' + id, '#profile', '#curriculum'],
+    // a date in the plan (today's set), and a partner link for its page
+    if (!/Today's set/.test($('.qb-home .continue').textContent) && button(/Choose a track/)) {
+      button(/Choose a track/).click(); await until(() => vis($('.plan-dlg')), 'plan'); $('.plan-track[data-track=all]').click();
+      const d = new Date(Date.now() + 45 * 864e5).toISOString().slice(0, 10), box = $('.plan-dlg input[type=date]'); type(box, d);
+      button(/Save my plan/).click(); await until(() => !$('.plan-dlg'), 'plan saved');
+    }
+    window.SEED = { pages: ['#home', col, '#module/' + id, '#review', '#rehearse', '#listen', '#print/' + id, '#profile', '#curriculum', '#today', '#weak', '#ways', '#offline', '#partner', '#care'],
       col: col, module: '#module/' + id, print: '#print/' + id };
     return window.SEED;
   } catch (e) { return { error: String(e && e.message || e) }; }

@@ -1,0 +1,33 @@
+<anvil-form layout="CAF_Guide.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap cg-page">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="#home" anvil:name="crumb"><i class="ic ic-back"></i> <span anvil:dom-node="crumb_text">Learning path</span></a></nav>
+      <h1>All ways to study</h1>
+      <div class="cg-waycols">
+        <section anvil:name="mine" aria-labelledby="cg-w1">
+          <h2 id="cg-w1">With your cards</h2>
+          <nav class="cg-ways nd-rows" aria-labelledby="cg-w1">
+            <a href="#weak"><i class="ic ic-refresh"></i><span><strong>Weak spots today</strong><small>A new deck every day from the cards you miss most</small></span></a>
+            <a href="#rehearse"><i class="ic ic-clock"></i><span><strong>Rehearsal</strong><small>Open questions against the clock, answers at the end</small></span></a>
+            <a href="#listen"><i class="ic ic-volume"></i><span><strong>Listen</strong><small>Hands-free: a question, a pause, the answer</small></span></a>
+            <a href="#partner" anvil:name="partner_row"><i class="ic ic-users"></i><span><strong>Study partner</strong><small>Send a link and quiz each other out loud with one deck</small></span></a>
+            <a href="#offline" anvil:name="offline_row"><i class="ic ic-download"></i><span><strong>Study without a signal</strong><small>Keep the cards on this device; answers join your account later</small></span></a>
+          </nav>
+        </section>
+        <section aria-labelledby="cg-w2">
+          <h2 id="cg-w2">Quick practice</h2>
+          <nav class="cg-ways nd-rows" aria-labelledby="cg-w2">
+            <a href="#quick"><i class="ic ic-play"></i><span><strong>Quick-fire ranks</strong><small>Two seconds to say each rank; the ones you miss come back</small></span></a>
+            <a href="#sounds"><i class="ic ic-volume"></i><span><strong>Sound it out</strong><small>Ranks, drill commands and the spelling alphabet in English and French</small></span></a>
+          </nav>
+          <h2 id="cg-w3">Before you go</h2>
+          <nav class="cg-ways nd-rows" aria-labelledby="cg-w3">
+            <a href="#packing"><i class="ic ic-check"></i><span><strong>Packing and papers</strong><small>What the recruit school's own page asks for, to tick off</small></span></a>
+            <a href="#wish"><i class="ic ic-bulb"></i><span><strong>What I wish I knew</strong><small>Short tips on studying, packing, fitness and keeping your head</small></span></a>
+          </nav>
+        </section>
+      </div>
+      <p class="cg-join" anvil:name="join">These work without an account. To study the 37 modules, <a href="#auth">sign in or try it as a guest</a>.</p>
+    </div>
+  </anvil-block>
+</anvil-form>

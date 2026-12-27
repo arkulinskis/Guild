@@ -13,7 +13,7 @@ class Plan(PlanTemplate):
     date is for. tracks/labels come from get_home; plan = the current plan or None. Saves with save_plan (guests:
     guest_save_plan); problems show inside the dialog. Closes with True once saved, else None."""
 
-    def __init__(self, tracks=(), labels=(), plan=None, **properties):
+    def __init__(self, tracks=(), labels=(), plan=None, sizes=(), **properties):
         super().__init__(**properties)
         state.heading(self.heading, 2)
         p = plan or {}
@@ -34,9 +34,13 @@ class Plan(PlanTemplate):
         state.set_control_attr(self.date_box, "max", (today + datetime.timedelta(days=730)).isoformat())
         state.set_control_attr(self.date_box, "aria-label", "Target date (optional)")
         self.date_box.text = p.get("target_date") or ""
+        self.most = p.get("max_new") or 20
+        self.most_part.visible = bool(sizes)
         self._draw()
 
     def _draw(self):
+        for el, value in ((self.m10, 10), (self.m20, 20), (self.m30, 30), (self.m40, 40)):
+            el.classes["on"] = value == self.most
         for key in TRACK_KEYS:
             el = getattr(self, "tr_" + key)
             el.classes["on"] = key == self.track
@@ -54,6 +58,10 @@ class Plan(PlanTemplate):
         self.label = event.currentTarget.getAttribute("data-l")
         self._draw()
 
+    def most_click(self, event):
+        self.most = int(event.currentTarget.getAttribute("data-v"))
+        self._draw()
+
     @handle("cancel_button", "click")
     def cancel_button_click(self, **event_args):
         self.raise_event("x-close-alert", value=None)
@@ -63,7 +71,7 @@ class Plan(PlanTemplate):
         when = (self.date_box.text or "").strip() or None
         self.save_button.enabled = False
         try:
-            r = state.learn("save_plan", self.track, when, self.label if when else None, state.today())
+            r = state.learn("save_plan", self.track, when, self.label if when else None, state.today(), self.most)
         finally:
             self.save_button.enabled = True
         if not r or not r.get("ok"):

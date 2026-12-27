@@ -5,7 +5,7 @@ import anvil.js
 from anvil.js import window
 
 from ._anvil_designer import ShellTemplate
-from ... import auth, lifetime, router, state
+from ... import auth, lifetime, offline, router, state
 
 _ACRONYMS: dict = {"rows": None, "mods": {}}
 
@@ -90,7 +90,8 @@ class Shell(ShellTemplate):
         self.menu_name.text = me.get("display_name") or ""
         self.menu_email.text = "Guest · not saved to an account yet" if guest else (me.get("email") or "")
         self.admin_link.visible = bool(me.get("is_admin"))
-        self.lifetime_link.visible = lifetime.gate_on()
+        self.lifetime_link.visible = not offline.now() and lifetime.gate_on()
+        self.offline_strip.visible = offline.now()
         n["sign_out_text"].textContent = "Exit guest mode" if guest else "Sign out"
 
     # ---- account menu
@@ -118,9 +119,14 @@ class Shell(ShellTemplate):
     def sign_out_click(self, event):
         """Sign out, or "Exit guest mode" in the menu (that one still discards the guest's progress)."""
         was_guest = state.is_guest()
-        auth.sign_out()
+        if not auth.sign_out():
+            return
+        if offline.now() and not was_guest:
+            state.toast("This device is cleared. Open the app once with a signal to finish signing out.")
+            router.go("offline")
+            return
         if not was_guest:
-            state.toast("Signed out. See you soon!")
+            state.toast("Signed out. This device keeps nothing of your progress.")
         router.go("auth")
 
     # ---- Lookup: a small abbreviation dictionary under the header (not modal: the page stays usable)

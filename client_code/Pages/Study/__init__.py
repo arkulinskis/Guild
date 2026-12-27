@@ -6,26 +6,30 @@ import anvil.server
 from anvil.js import window
 
 from ._anvil_designer import StudyTemplate
-from ... import compare, router, state
+from ... import boxes, compare, offline, router, state
 
 REQUEUE_GAP = 3   # a "still learning" card returns after this many other cards
 MAX_REPEATS = 2   # ...at most this many extra times per session
-GAPS = [0, 1, 3, 7, 16, 35, 90]  # keep in step with BOX_INTERVALS in server_code/QuizService.py
+GAPS = boxes.INTERVALS  # days until a card returns, by box (shared with the server)
 SIZES = (10, 25, 50)  # session size switch (50 = the server's SESSION_LIMIT, the old behaviour)
 LIGHT_DAY = 25        # #review/light: Home's "welcome back" card asks for a lighter session
 
 
 class Study(StudyTemplate):
-    """An active-recall session (Operate). Three addresses, one page:
+    """An active-recall session (Operate). Six addresses, one page:
         #quiz/<id>     one part          #module/<id>  every part of a module, in order
         #review        the daily review of due cards from every module
         #tough         the cards missed three times or more; practising one early never moves its date
+        #weak          today's deck of weak spots, made by itself from the cards missed most (boxes.pick_weak)
+        #today         the plan's set for today: due reviews and the new cards that keep the date reachable
     Screens: intro -> card (question; Space or a click shows the answer; rate yourself) -> summary.
     "Got it" sends the card further out (1, 3, 7, 16 ... days); "Still learning" brings it back later in this session
     and keeps it due. No multiple choice, ever: active recall is the point.
 
-    Every rating is saved as it happens, one after another, without holding up the next card (rate_card through
-    call_s in a queue); the summary waits for the queue, then finish_session awards XP and the streak.
+    Every rating is saved as it happens, one after another, without holding up the next card; the summary waits for the queue,
+    then the finished session awards XP and the streak. Members: each rating is written down on the device first and sent
+    from there (offline.py), so a lost signal loses nothing and the session goes on. Guests: rate_card straight away.
+    On the answer side: the public source, a one-tap error report (CardCare.py), and French when an admin approved it.
     Keys: Space/Enter shows the answer, 1 = still learning, 2 = got it, U = undo the last rating.
     Type my answers (remembered on this device as "typeIt"): a box to write in; after the answer shows, compare.py marks
     the key words that were named. The learner still rates the card, and nothing typed is saved.
@@ -40,6 +44,7 @@ class Study(StudyTemplate):
         self._last: dict = {}  # the state before the latest rating (undo)
         self._queue, self._busy, self._finish_pending, self._save_failed = [], False, False, False
         self._by_id: dict = {}
+        self._reported: dict = {}  # cards reported in this session, with the reason picked
         self.card: dict = {}
         self.queue: list = []
         self.revealed = False
@@ -61,7 +66,8 @@ class Study(StudyTemplate):
         self.size = size if size in SIZES else 50
         if mode == "review" and args and args[0] == "light":
             self.size = min(self.size, LIGHT_DAY)
-        self.data: dict = self._load("tough" if mode == "tough" else "due") or {}
+        self.french = state.store_get("cardLang") == "fr"
+        self.data: dict = self._load(mode if mode in ("tough", "weak", "today") else "due") or {}
         if not self.data:
             self._show("missing")
         else:
@@ -70,8 +76,18 @@ class Study(StudyTemplate):
     def _load(self, scope):
         if self.mode in ("quiz", "module") and not (self.quiz_id or self.collection_id):
             return None
+        here = offline.on() and offline.kept()
+        if here and offline.now():
+            return offline.study(self.mode, self.quiz_id or self.collection_id, scope)
         try:
+            if offline.on():
+                offline.flush()  # answers still on this device first, so the list below knows about them
             return state.learn("get_study", self.quiz_id, scope, state.today(), self.collection_id)
+        except anvil.server.AppOfflineError:
+            offline.lost()
+            if here:
+                return offline.study(self.mode, self.quiz_id or self.collection_id, scope)
+            raise
         except Exception as e:
             if "not found" in str(e):  # the part or module was removed or hidden
                 return None
@@ -109,8 +125,10 @@ class Study(StudyTemplate):
         self.title.text = q.get("title") or ""
         self.description.text = q.get("description") or ""
         self.description.visible = bool(q.get("description"))
-        if self.mode == "tough":
+        if self.mode in ("tough", "weak"):
             ctx = "A card that isn't due yet keeps its date when you get it right. Miss it and it goes back to today."
+        elif self.mode == "today":
+            ctx = "Skipped a day? The cards are simply spread over the days that are left."
         elif mixed:
             ctx = "Spaced repetition: cards come back just before you would forget them."
         elif q.get("number"):
@@ -142,10 +160,11 @@ class Study(StudyTemplate):
             more = len(cards) > len(chosen) or (c.get("limit") and len(cards) >= c["limit"])
             n["start_note"].textContent = " · ".join(parts) + (" · the rest wait for your next session" if more else "")
         else:
-            n["caught_h"].textContent = "No tough cards" if self.mode == "tough" else "All caught up"
-            if self.mode == "tough":
-                c = dict(c, next_due=None)
-            n["next_text"].textContent = "Cards you miss three times or more collect here." if self.mode == "tough" else (self._due_text(c["next_due"]) + ".") if c.get("next_due") else "Nothing is due."
+            head, text = {"tough": ("No tough cards", "Cards you miss three times or more collect here."),
+                          "weak": ("No weak spots", "When you miss a card, it joins the next day's deck by itself."),
+                          "today": ("Today's set is done", "Tomorrow brings the next one.")}.get(self.mode, ("All caught up", ""))
+            n["caught_h"].textContent = head
+            n["next_text"].textContent = text or ((self._due_text(c["next_due"]) + ".") if c.get("next_due") else "Nothing is due.")
             self.all_button.visible = not mixed and bool(c.get("total"))
             self.all_button.text = "Study all %s anyway" % state.plural(c.get("total") or 0, "card")
 
@@ -245,7 +264,13 @@ class Study(StudyTemplate):
         for i, dot in enumerate((n["d1"], n["d2"], n["d3"], n["d4"], n["d5"])):
             dot.className = "on" if box >= i + 1 else ""
         n["level"].setAttribute("aria-label", "Level %d of 5" % min(box, 5))
-        self.qtext.text = c.get("text") or ""
+        fr = c.get("fr") if self.french else None
+        shown = fr or c
+        self.lang_button.visible = bool(c.get("fr"))
+        self.lang_button.text = "English" if fr else "Français"
+        self.qtext.text = shown.get("text") or ""
+        for part in (self.qtext, self.answer, self.explanation):
+            state.set_attr(part, "lang", "fr-CA" if fr else None)
         self.front.classes["clickable"] = not self.revealed
         self.reveal_row.visible = not self.revealed
         typing = bool(self.type_box.checked)
@@ -253,18 +278,19 @@ class Study(StudyTemplate):
         self.undo_button.visible = bool(self._last)
         self.back_side.visible = self.revealed
         if self.revealed:
-            self.answer.text = c.get("answer") or ""
+            self.answer.text = shown.get("answer") or ""
+            self._draw_source(c)
             typed = (self.typed_box.text or "").strip()
             self.compare_part.visible = typing
             self.answer.visible = not (typing and typed)
             if typing:
-                r = compare.check(typed, c.get("answer") or "")
+                r = compare.check(typed, shown.get("answer") or "")
                 n["cmp_text"].textContent = r["text"]
                 n["cmp_answer"].innerHTML = r["html"] if typed else ""
                 n["cmp_typed"].textContent = typed
                 n["cmp_typed_row"].hidden = n["cmp_key"].hidden = not typed
-            self.explanation.text = c.get("explanation") or ""
-            self.explanation.visible = bool(c.get("explanation"))
+            self.explanation.text = shown.get("explanation") or ""
+            self.explanation.visible = bool(shown.get("explanation"))
             d = GAPS[min(box + 1, len(GAPS) - 1)]
             n["gap_text"].textContent = "its date stays the same" if self._keeps_date() else "see it again in " + ("1 day" if d == 1 else "%d days" % d)
             n["keys"].innerHTML = "<kbd>1</kbd> still learning · <kbd>2</kbd> got it" + (" · <kbd>U</kbd> undo the last one" if self._last else "")
@@ -273,8 +299,55 @@ class Study(StudyTemplate):
                 " · <kbd>U</kbd> undo" if self._last and not typing else "")
 
     def _keeps_date(self):
-        """Tough cards practised before they are due: "Got it" is good practice, but it must not push the card out early."""
-        return self.mode == "tough" and not self.card.get("due")
+        """Tough cards and weak spots practised before they are due: "Got it" is good practice, but it must not push the card out early."""
+        return self.mode in ("tough", "weak") and not self.card.get("due")
+
+    # ------------------------------------------------------------ the source, a report, French
+    def _draw_source(self, c):
+        from ..Collection import host_of
+        n, src = self.dom_nodes, c.get("src") or self._quiz().get("source") or ""
+        n["card_src"].hidden = not src
+        if src:
+            n["card_src"].setAttribute("href", src)
+            n["card_src_host"].textContent = host_of(src) or "the source"
+        sent = self._reported.get(c["id"])
+        self.report_button.visible = sent is None
+        self.report_part.visible = sent is not None
+        for key in ("wrong", "old", "unclear", "typo", "french"):
+            el = getattr(self, "why_" + key)
+            el.classes["on"] = key == sent
+            state.set_attr(el, "aria-pressed", "true" if key == sent else "false")
+        self.why_french.visible = bool(c.get("fr"))
+
+    def _report(self, reason):
+        c, lang = self.card, "fr" if self.french and self.card.get("fr") else "en"
+        try:
+            if offline.on() and offline.now():
+                offline.report(c["id"], reason, lang)
+            elif not state.call(("guest_" if state.is_guest() else "") + "report_card", c["id"], reason, lang):
+                return
+        except anvil.server.AppOfflineError:
+            offline.lost()
+            if not offline.on():
+                state.toast("No signal. Please report it again later.", "error")
+                return
+            offline.report(c["id"], reason, lang)
+        self._reported[c["id"]] = reason or ""
+        if self.card is c and self.revealed:
+            self._draw_source(c)
+
+    @handle("report_button", "click")
+    def report_button_click(self, **event_args):
+        self._report(None)
+
+    def why_click(self, event):
+        self._report(event.currentTarget.getAttribute("data-w"))
+
+    @handle("lang_button", "click")
+    def lang_button_click(self, **event_args):
+        self.french = not self.french
+        state.store_set("cardLang", "fr" if self.french else "en")
+        self._draw_card()
 
     def _reveal(self):
         if self.screen == "card" and not self.revealed:
@@ -301,12 +374,13 @@ class Study(StudyTemplate):
             return
         c = self.card
         saved = not (knew and self._keeps_date())
-        self._last = {"card": c, "box": c.get("box") or 0, "due": c.get("due"), "saved": saved, "queue": list(self.queue),
+        rid, was_due = offline.new_id(), bool(c.get("due"))
+        self._last = {"card": c, "box": c.get("box") or 0, "due": c.get("due"), "saved": saved, "rid": rid, "queue": list(self.queue),
                       "seen": dict(self.seen), "repeats": dict(self.repeats), "typed": self.typed_box.text or ""}
         self.ratings.append({"question_id": c["id"], "knew": knew, "first": c["id"] not in self.seen})
         self.seen[c["id"]] = True
         if saved:
-            self._queue.append(("rate_card", c["id"], knew))
+            self._queue.append(("rate_card", c["id"], knew, rid, was_due))
             window.setTimeout(self._pump_soon, 0)  # saved in the background, in order
         if knew:
             c["box"] = min((c.get("box") or 0) + 1, 6) if saved else (c.get("box") or 0)
@@ -330,7 +404,7 @@ class Study(StudyTemplate):
         self.queue, self.seen, self.repeats = last["queue"], last["seen"], last["repeats"]
         self.ratings.pop()
         if last["saved"]:
-            self._queue.append(("undo_rating", c["id"], None))
+            self._queue.append(("undo_rating", c["id"], None, last["rid"], None))
             window.setTimeout(self._pump_soon, 0)
         self.card, self.revealed = c, True
         self.typed_box.text = last["typed"]
@@ -346,11 +420,25 @@ class Study(StudyTemplate):
         if self._busy:
             return
         self._busy = True
+        written = False
         try:
             while self._queue:
-                fn, qid, knew = self._queue.pop(0)
+                fn, qid, knew, rid, was_due = self._queue.pop(0)
+                if offline.on():
+                    try:
+                        if fn == "rate_card":
+                            offline.rate(qid, knew, was_due, rid)
+                        else:
+                            offline.undo(qid, rid)
+                        written = True
+                        continue
+                    except Exception as e:  # this device can't write it down (full, blocked): straight to the account
+                        print("offline write: %r" % (e,))
                 try:
-                    args = (qid, knew, state.today()) if fn == "rate_card" else (qid,)
+                    if state.is_guest():
+                        args = (qid, knew, state.today()) if fn == "rate_card" else (qid,)
+                    else:
+                        args = (qid, knew, state.today(), rid, was_due) if fn == "rate_card" else (qid, rid)
                     res = anvil.server.call_s(("guest_" if state.is_guest() else "") + fn, *args)
                     if isinstance(res, dict) and res.get("ok") is False:
                         state.toast(res.get("error") or "That didn't work.", "error")
@@ -365,6 +453,8 @@ class Study(StudyTemplate):
         if self._finish_pending and not self._queue:
             self._finish_pending = False
             self._save_session()
+        elif written and not offline.now() and not offline.sending():
+            offline.flush()
 
     @handle("stop_button", "click")
     def stop_button_click(self, **event_args):
@@ -419,9 +509,14 @@ class Study(StudyTemplate):
     def _save_session(self):
         ratings = [{"question_id": r["question_id"], "knew": r["knew"], "first": r["first"]} for r in self.ratings]
         n = self.dom_nodes
+        kind = self.mode if self.mode in ("tough", "weak", "today") else None
         try:
-            res = state.learn("finish_session", self._quiz().get("id"), ratings, state.today(), self.collection_id,
-                              "tough" if self.mode == "tough" else None) or {}
+            if offline.on():
+                res = offline.finish(self._quiz().get("id"), ratings, self.collection_id, kind)
+            elif state.is_guest():
+                res = state.learn("finish_session", self._quiz().get("id"), ratings, state.today(), self.collection_id, kind) or {}
+            else:
+                res = state.learn("finish_session", self._quiz().get("id"), ratings, state.today(), self.collection_id, kind, offline.new_id()) or {}
         except Exception as e:
             self.gains_saving.visible, self.gains.visible = False, True
             for key in ("g_xp", "g_streak", "g_saved"):
@@ -440,13 +535,16 @@ class Study(StudyTemplate):
         n["g_streak"].textContent = "🔥 %d-day streak" % (res.get("streak") or 0)
         n["g_streak"].hidden = not res.get("streak")
         n["g_saved"].hidden = bool(res.get("xp_gained") or res.get("streak"))
+        n["g_saved"].textContent = "Saved on this device" if res.get("offline") else "Saved"
         n["g_failed"].hidden = True
         if res.get("shield_used"):
             n["shield_text"].textContent = "Shield used: your %d-day streak is safe." % (res.get("streak") or 0)
         elif res.get("shield_earned"):
             n["shield_text"].textContent = "You earned a shield. It covers a missed day, so one day off won't break your streak."
         n["shield_note"].hidden = not (res.get("shield_used") or res.get("shield_earned"))
-        if self._still_count:
+        if res.get("offline"):
+            self.next_label.text = "No signal right now. Your answers, XP and today's streak join your account when it is back."
+        elif self._still_count:
             self.next_label.text = "Cards you are still learning stay due, so they will be in your next review."
         elif res.get("next_due"):
             self.next_label.text = self._due_text(res["next_due"]) + ". Come back then to keep the streak going."

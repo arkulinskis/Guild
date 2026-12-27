@@ -4,7 +4,7 @@ import math
 from anvil import *
 
 from ._anvil_designer import HomeTemplate
-from ... import router, state
+from ... import offline, router, state
 
 FILTERS = ("track", "all", "todo", "due", "done")
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
@@ -30,7 +30,10 @@ class Home(HomeTemplate):
 
     def __init__(self, args=(), **properties):
         super().__init__(**properties)
+        if offline.on():
+            offline.flush()  # answers still on this device first, so the numbers below know about them
         self.data = state.learn("get_home", state.today())
+        offline.refresh_soon()
         state.heading(self.greeting, 1)
         f = state.store_get("modFilter", "all")
         self._filter = f if f in FILTERS else "all"
@@ -82,6 +85,8 @@ class Home(HomeTemplate):
                 n["cont_meta"].textContent = "Do %d today; at %d a day you're clear by %s." % (size, size, finish_day(days))
             n["cont_badge"].className = "badge warn"
             n["cont_badge"].textContent = "%d today" % min(size, due)
+        elif self._draw_today():
+            pass
         elif cont and cont.get("kind") == "review":
             state.set_attr(self.cont_link, "href", router.href("review"))
             n["cont_icon"].className = "ic ic-refresh"
@@ -106,12 +111,29 @@ class Home(HomeTemplate):
         self.rack_section.visible = bool(mods)
         self.rack.load(mods, d.get("suggest"))
         self._draw_week()
-        tough = st.get("tough") or 0
-        self.tough_link.visible = bool(tough)
-        n["tough_t"].textContent = state.plural(tough, "tough card")
+        w = d.get("weak") or {}
+        n["weak_t"].textContent = "Weak spots: done for today" if w.get("done") else "Weak spots today"
+        n["weak_s"].textContent = ("Practise them once more, or come back tomorrow for a new deck" if w.get("done") else
+                                   "%s you miss most, worst first" % state.plural(w["cards"], "card")) if w.get("cards") else "Cards you miss collect here by themselves"
         self._draw_modules()
         self.recent_section.visible = bool(recent)
         self.recent_panel.items = recent
+
+    def _draw_today(self):
+        """The plan has a date ahead: the big button is today's set (reviews due and the new cards that keep the date)."""
+        p = self.data.get("plan") or {}
+        t, n = p.get("today") or {}, self.dom_nodes
+        if not t.get("size"):
+            return False
+        state.set_attr(self.cont_link, "href", router.href("today"))
+        self.cont_link.visible, self.calm_box.visible = True, False
+        n["cont_icon"].className = "ic ic-calendar"
+        n["cont_title"].textContent = "Today's set: " + state.plural(t["size"], "card")
+        n["cont_meta"].textContent = " and ".join(x for x in ("%d to review" % t["due"] if t["due"] else "", state.plural(t["new"], "new card") if t["new"] else "") if x) + \
+            " · %s in %s" % (p.get("label") or "Your date", state.plural(p["days_left"], "day"))
+        n["cont_badge"].className = "badge accent"
+        n["cont_badge"].textContent = "today"
+        return True
 
     def _draw_week(self):
         week = self.data.get("week") or []
@@ -160,14 +182,28 @@ class Home(HomeTemplate):
         elif days < 0:
             pace = "That date has passed. Change it, or keep going at your own pace."
         else:
-            pace = "About %s a day gets you there%s." % (state.plural(k or 0, "new card"),
-                                                        " with a week to spare" if p.get("buffer") else " on time")
+            pace = self._pace(p, k)
         n["plan_pace"].textContent = pace
+
+    @staticmethod
+    def _pace(p, k):
+        """How the days work out, in plain words, also when they don't."""
+        t = p.get("today")
+        if not t:
+            return "About %s a day gets you there%s." % (state.plural(k or 0, "new card"), " with a week to spare" if p.get("buffer") else " on time")
+        load = " Counting reviews, expect about %d cards on a normal day and %d on the busiest." % (t["average"], t["peak"]) if t["peak"] else ""
+        if t["fits"]:
+            head = "Today's new cards are done. " if not t["new"] else ""
+            return head + "%s a day starts every card %s.%s Days off are spread over the days left." % (
+                state.plural(t["per_day"], "new card"), "a week before your date, which leaves that week for reviews" if p.get("buffer") else "before your date", load)
+        return ("At %d new cards a day you will have started %d of %d cards by your date, not all of them. All of them would take %d a day. "
+                "Raise the daily number, move the date or pick a smaller track; the order puts the most useful modules first.%s") % (
+                    t["per_day"], t["reach"], p.get("total") or 0, t["need"], load)
 
     def _open_plan(self):
         from ...Dialogs.Plan import Plan
         d = self.data
-        saved = alert(Plan(tracks=d.get("tracks") or [], labels=d.get("plan_labels") or [], plan=d.get("plan")),
+        saved = alert(Plan(tracks=d.get("tracks") or [], labels=d.get("plan_labels") or [], plan=d.get("plan"), sizes=d.get("plan_new") or []),
                       buttons=[], large=False, role="app-dialog", dismissible=True)
         if saved:
             self.data = state.learn("get_home", state.today())
