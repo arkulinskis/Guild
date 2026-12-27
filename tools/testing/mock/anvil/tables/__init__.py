@@ -39,6 +39,10 @@ class TableError(Exception):
     pass
 
 
+class TransactionConflict(TableError):
+    pass
+
+
 class NoSuchColumnError(KeyError):
     pass
 

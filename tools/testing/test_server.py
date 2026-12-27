@@ -10,6 +10,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 _tmp = pathlib.Path(tempfile.mkdtemp())
 shutil.copytree(PROJECT / "server_code", _tmp / "app")
+for _m in ("boxes.py", "tipcheck.py"):  # shared with the browser
+    shutil.copy(PROJECT / "client_code" / _m, _tmp / "app")
 (_tmp / "app" / "__init__.py").write_text("")
 os.environ["ANVIL_APP_YAML"] = str(PROJECT / "anvil.yaml")
 sys.path[:0] = [str(HERE / "mock"), str(_tmp)]

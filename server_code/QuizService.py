@@ -5,6 +5,7 @@
 #   every card a user has seen has a row in card_state with a box number and a due date.
 #   "Got it"         → box + 1, due again after BOX_INTERVALS[box] days
 #   "Still learning" → box 0, due today (stays in circulation)
+import hashlib
 import json
 import math
 import re
@@ -14,14 +15,15 @@ from datetime import date, datetime, timedelta, timezone
 import anvil.server
 import anvil.users
 import anvil.tables as tables
-from anvil.tables import app_tables
+from anvil.tables import app_tables, TransactionConflict
 
+from . import boxes
 from .DemoData import DEMO_QUIZZES
 
 # Navy, Canada red, army olive, air force blue, khaki, slate, sea green, maroon
 AVATAR_COLORS = ["#2e4a70", "#c8102e", "#556b2f", "#3b6ea5", "#8a7a4f", "#5c6470", "#2f7a78", "#7a2e3b"]
 COLLECTION_COLORS = ["#2e4a70", "#556b2f", "#c8102e", "#3b6ea5", "#8a7a4f", "#5c6470"]
-BOX_INTERVALS = [0, 1, 3, 7, 16, 35, 90]  # days until due again, by box after "Got it"
+BOX_INTERVALS = boxes.INTERVALS          # days until due again, by box after "Got it" (shared with the browser: boxes.py)
 MASTERED_BOX = 4                          # survived a 7-day gap → counts as mastered
 SESSION_LIMIT = 50                        # most cards in one study session
 XP_PER_REVIEW = 2
@@ -55,6 +57,8 @@ TRACKS = [
 TRACK_KEYS = [t["key"] for t in TRACKS]
 PLAN_LABELS = ["BMQ start", "Recruiting interview", "Course", "Exam", "Own goal"]
 PLAN_MAX_DAYS = 730
+PLAN_NEW = (10, 20, 30, 40)               # the most new cards a day a learner can choose for the plan
+PLAN_NEW_DEFAULT = 20
 TOUGH_LAPSES = 3                          # missed this often and still below box 3: a "tough card" with its own drill
 TOUGH_BOX = 3
 # How well a card holds, by box, for the rack on Home (0-1). A card overdue by more than its own gap counts one box lower.
@@ -92,8 +96,34 @@ def _col(row, name):
     """A column that may not exist yet (the user accepts the Schema Mismatch later): None when it is missing."""
     try:
         return row[name]
+    except TransactionConflict:
+        raise  # Anvil runs the whole call again: never swallow it, or one of two simultaneous saves is lost
     except Exception:
         return None
+
+
+_COLUMNS: dict = {}
+
+
+def _has(table, column=None):
+    """Does the live database have this table (or column) yet? The user accepts a Schema Mismatch after publishing; until
+    then the features that need it stay away and everything else works as before."""
+    key = (table, column)
+    if not _COLUMNS.get(key):
+        try:
+            cols = {c["name"] for c in getattr(app_tables, table).list_columns()}
+            _COLUMNS[key] = column is None or column in cols
+        except TransactionConflict:
+            raise
+        except Exception:
+            return False
+    return _COLUMNS[key]
+
+
+def _lock(user):
+    """Inside a transaction: saves of one learner go one after the other, also from two devices. The users row always
+    exists, so writing it makes the later call start again (a row made on first use would not protect the first two)."""
+    user.update(last_active=user["last_active"])
 
 
 def _shields(user):
@@ -102,6 +132,8 @@ def _shields(user):
         return int(user.data.get("shields") or 0)
     try:
         return int(user["shields"] or 0)
+    except TransactionConflict:
+        raise
     except Exception:
         return None
 
@@ -114,6 +146,8 @@ def _set_shields(user, n):
         return
     try:
         user.update(shields=n)
+    except TransactionConflict:
+        raise
     except Exception as e:  # missing column (schema not applied) or a real write error: keep it traceable
         print("_set_shields failed: %r" % (e,))
 
@@ -146,6 +180,16 @@ def _ensure_defaults(user):
         user.update(**changes)
 
 
+def _uid(user):
+    """A made-up name for the account, so the copy kept on a device never mixes two people's answers."""
+    return hashlib.sha256(("cg-offline:" + user.get_id()).encode("utf-8")).hexdigest()[:16]
+
+
+def _offline_ready():
+    """Offline answers need the three additions of the schema; without them the app saves each rating as before."""
+    return _has("card_state", "history") and _has("sessions", "sid") and _has("offline_devices")
+
+
 def _me_dict(user, today):
     return {
         "email": user["email"],
@@ -158,6 +202,8 @@ def _me_dict(user, today):
         "is_admin": bool(user["is_admin"]),
         "signed_up": _iso(user["signed_up"]),
         "guest": _is_guest(user),
+        "uid": None if _is_guest(user) else _uid(user),
+        "offline": not _is_guest(user) and _offline_ready(),
         "shields": _shields(user) or 0,
         "shields_on": _shields(user) is not None,
     }
@@ -251,6 +297,11 @@ class _Guest(object):
 
     def save(self):
         anvil.server.session[GUEST_KEY] = self.data  # reassign so Anvil stores the change
+
+
+def _keep(key, value):
+    """Remember something small for this browser session (anvil.server.session)."""
+    anvil.server.session[key] = value
 
 
 def _new_guest():
@@ -380,6 +431,7 @@ def _claim(user, data, today):
     if _claimed_before(user, gid):
         return {"ok": True, "cards": 0, "sessions": 0, "xp": 0, "streak": _current_streak(user, today)}
     mine = {s["question"].get_id(): s for s in app_tables.card_state.search(user=user) if s["question"] is not None}
+    fresh = {"history": None} if _has("card_state", "history") else {}  # a merged card starts a new history
     n_cards = 0
     for qid, v in list((data.get("cards") or {}).items())[:GUEST_CARD_CAP]:
         try:
@@ -397,7 +449,8 @@ def _claim(user, data, today):
                                           reviews=int(v[3] or 0), lapses=int(v[4] or 0), last_reviewed=last)
         elif last is not None and (row["last_reviewed"] is None or last > row["last_reviewed"]):
             row.update(box=int(v[1] or 0), due=due, last_reviewed=last,
-                       reviews=(row["reviews"] or 0) + int(v[3] or 0), lapses=(row["lapses"] or 0) + int(v[4] or 0))
+                       reviews=(row["reviews"] or 0) + int(v[3] or 0), lapses=(row["lapses"] or 0) + int(v[4] or 0),
+                       **fresh)
     n_sessions = 0
     for d in (data.get("sessions") or [])[-GUEST_SESSION_CAP:]:
         try:
@@ -485,6 +538,37 @@ def _is_tough(s):
     return (s["lapses"] or 0) >= TOUGH_LAPSES and (s["box"] or 0) < TOUGH_BOX
 
 
+def _stamp(dt):
+    """One spelling for every time in a card's history, so they sort as text."""
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f+00:00")
+
+
+def _vec(s):
+    """A card state as the list boxes.py works with."""
+    if s is None:
+        return None
+    return [int(s["box"] or 0), _iso(s["due"]), int(s["reviews"] or 0), int(s["lapses"] or 0),
+            _stamp(s["last_reviewed"]) if s["last_reviewed"] else None]
+
+
+def _weak_ids(states, live):
+    """Today's weak spots: the cards missed most that don't hold yet, worst first."""
+    return boxes.pick_weak({i: _vec(s) for i, s in states.items()
+                            if (s["lapses"] or 0) and s["quiz"] is not None and s["quiz"].get_id() in live})
+
+
+def _weak_done(sessions, today):
+    """Was the weak-spot deck finished today?"""
+    for row in sessions[:20]:
+        r = row["ratings"]
+        if isinstance(r, dict) and r.get("kind") == "weak" and abs((row["finished"].date() - today).days) <= 1:
+            if (r.get("day") or row["finished"].date().isoformat()) == today.isoformat():
+                return True
+    return False
+
+
 def _quiz_counts(quizzes, states, today):
     """Per quiz: total cards, learned (last rating "Got it"), due now, new (never seen), mastered."""
     counts = {q.get_id(): {"total": q["card_count"] or 0, "seen": 0, "learned": 0, "due": 0, "mastered": 0,
@@ -540,7 +624,8 @@ def _collection_summaries(quizzes, counts):
     return out
 
 
-SESSION_KINDS = {"tough": "Tough cards", "rehearsal": "Rehearsal"}  # sessions.ratings = {"kind": ...}
+SESSION_KINDS = {"tough": "Tough cards", "rehearsal": "Rehearsal", "weak": "Weak spots", "today": "Today's set"}  # sessions.ratings = {"kind": ...}
+STUDY_KINDS = ("tough", "weak", "today")  # the kinds a study session may give itself
 
 
 def _session_dict(row):
@@ -614,16 +699,21 @@ def _plan(user):
         return (dict(p) if isinstance(p, dict) and p.get("track") in TRACK_KEYS else None), True
     try:
         row = app_tables.plans.get(user=user)
+    except TransactionConflict:
+        raise
     except Exception as e:  # plans table not created yet, or a real error
         print("_plan failed: %r" % (e,))
         return None, False
     if row is None or row["track"] not in TRACK_KEYS:
         return None, True
-    return {"track": row["track"], "target_date": _iso(row["target_date"]), "label": row["label"] or None}, True
+    return {"track": row["track"], "target_date": _iso(row["target_date"]), "label": row["label"] or None,
+            "max_new": int(_col(row, "max_new") or PLAN_NEW_DEFAULT)}, True
 
 
-def _save_plan(user, track, target_date=None, label=None, today=None):
+def _save_plan(user, track, target_date=None, label=None, today=None, max_new=None):
     today = _client_today(today)
+    if max_new is not None and max_new not in PLAN_NEW:
+        return {"ok": False, "error": "Please choose how many new cards a day you can do."}
     if track not in TRACK_KEYS:
         return {"ok": False, "error": "Please choose one of the tracks."}
     when = None
@@ -640,7 +730,8 @@ def _save_plan(user, track, target_date=None, label=None, today=None):
         return {"ok": False, "error": "Please choose what the date is for."}
     label = (label or "Own goal") if when else None
     if _is_guest(user):
-        user.data["plan"] = {"track": track, "target_date": when.isoformat() if when else None, "label": label}
+        user.data["plan"] = {"track": track, "target_date": when.isoformat() if when else None, "label": label,
+                             "max_new": max_new or PLAN_NEW_DEFAULT}
         user.save()
         return {"ok": True}
     try:
@@ -649,6 +740,10 @@ def _save_plan(user, track, target_date=None, label=None, today=None):
             app_tables.plans.add_row(user=user, track=track, target_date=when, label=label, updated=_now())
         else:
             row.update(track=track, target_date=when, label=label, updated=_now())
+        if max_new and _has("plans", "max_new"):
+            app_tables.plans.get(user=user).update(max_new=max_new)
+    except TransactionConflict:
+        raise
     except Exception:
         return {"ok": False, "error": "Study plans are still being set up. Please try again later."}
     return {"ok": True}
@@ -664,6 +759,24 @@ def _track_quizzes(quizzes, key):
                   key=lambda q: (rank[q["collection"]["position"] or 0], q["position"] or 0))
 
 
+def _started_today(user, states, today, ids=None):
+    """Cards studied for the first time today (their history knows the first day; without that column: 0)."""
+    day = today.isoformat()
+    if _is_guest(user):
+        return sum(1 for v in user.data["cards"].values() if len(v) > 6 and v[6] == day and (ids is None or v[0] in ids))
+    if not _has("card_state", "history"):
+        return 0
+    return sum(1 for s in states.values() if (_col(s, "history") or {}).get("f") == day
+               and (ids is None or (s["quiz"] is not None and s["quiz"].get_id() in ids)))
+
+
+def _daily_set(info, due, started, today):
+    """Today's set for a plan with a date: every due review and the new cards that make the whole track fit. Worked out again
+    each day from what is left, so days off spread themselves over the days that remain. When the learner's own limit is
+    too low, it says how far they get instead of pretending."""
+    return boxes.daily(info["total"], info["not_started"], started, due, info["days_left"], info["max_new"])
+
+
 def _plan_info(plan, quizzes, counts, today):
     """Readiness over the track (Ready = box 2+, Shaky = seen but box 0-1, Not started) and the daily pace."""
     t = _track(plan["track"])
@@ -675,14 +788,14 @@ def _plan_info(plan, quizzes, counts, today):
     not_started = max(0, total - seen)
     info = {"track": t["key"], "title": t["title"], "label": plan.get("label"), "target_date": plan.get("target_date"),
             "total": total, "ready": ready, "shaky": max(0, seen - ready), "not_started": not_started,
-            "days_left": None, "new_per_day": None, "buffer": 0,
+            "days_left": None, "new_per_day": None, "buffer": 0, "max_new": plan.get("max_new") or PLAN_NEW_DEFAULT,
             "modules": sorted({q["collection"]["position"] or 0 for q in tq},
                               key=lambda m: (t["modules"] or []).index(m) if t["modules"] and m in t["modules"] else m)}
     if plan.get("target_date"):
         days = (date.fromisoformat(plan["target_date"]) - today).days
         info["days_left"] = days
         if days > 0:
-            buffer = 7 if days > 14 else 0  # a week to spare for reviews when there's time for it
+            buffer = boxes.buffer(days)  # a week to spare for reviews when there's time for it
             info["buffer"] = buffer
             info["new_per_day"] = int(math.ceil(not_started / float(max(1, days - buffer)))) if not_started else 0
     return info
@@ -736,6 +849,9 @@ def _get_home(user, today=None):
 
     plan, plan_ready = _plan(user)
     order = _track_quizzes(quizzes, plan["track"]) if plan else quizzes
+    info = _plan_info(plan, quizzes, counts, today) if plan else None
+    if info and info["days_left"] is not None and info["days_left"] > 0:
+        info["today"] = _daily_set(info, due, _started_today(user, states, today, {q.get_id() for q in order}), today)
 
     # "Continue": due reviews first, else the next quiz that still has new cards (in the track's order, then the rest).
     cont = None
@@ -754,7 +870,9 @@ def _get_home(user, today=None):
                 break
     next_due = min((c["next_due"] for c in counts.values() if c["next_due"]), default=None)
 
-    recent = [_session_dict(r) for r in _sessions(user)[:5]]
+    sessions = _sessions(user)
+    recent = [_session_dict(r) for r in sessions[:5]]
+    weak = _weak_ids(states, live)
     week = [0] * 7  # reviews waiting today (overdue ones included) and coming up on the next six days
     for s in states.values():
         if s["quiz"] is not None and s["quiz"].get_id() in live:
@@ -775,10 +893,11 @@ def _get_home(user, today=None):
             "xp": user["xp"] or 0, "streak": _current_streak(user, today),
         },
         "continue": cont,
-        "plan": _plan_info(plan, quizzes, counts, today) if plan else None,
+        "plan": info,
         "plan_ready": plan_ready,
         "tracks": _tracks_menu(quizzes) if plan_ready else [],
-        "plan_labels": PLAN_LABELS,
+        "plan_labels": PLAN_LABELS, "plan_new": list(PLAN_NEW),
+        "weak": {"cards": len(weak), "done": _weak_done(sessions, today)},
         "away_days": (today - user["last_active"]).days if user["last_active"] else None,
         "collections": collections,
         "recent": [r for r in recent if r["quiz_id"] is None or r["quiz_id"] in live],
@@ -812,7 +931,8 @@ def _get_study(user, quiz_id=None, scope="due", today=None, collection_id=None):
     quiz_id given:       that quiz (part). scope "due" = due + new cards, "all" = every card (study ahead).
     collection_id given: every part of that module, in order.
     neither:             daily review = due cards from every published quiz (no new cards);
-                         scope "tough" = the cards missed most often, due or not (worst first).
+                         scope "tough" = the cards missed most often, due or not (worst first);
+                         scope "weak" = the daily deck of weak spots; scope "today" = the plan's set for today.
     """
     today = _client_today(today)
     states = _states(user)
@@ -844,24 +964,33 @@ def _get_study(user, quiz_id=None, scope="due", today=None, collection_id=None):
         live = {q.get_id() for q in quizzes}
         cards = [s["question"] for s in states.values()
                  if s["quiz"] is not None and s["quiz"].get_id() in live
-                 and (_is_tough(s) if scope == "tough" else (s["due"] is None or s["due"] <= today))]
+                 and (_is_tough(s) if scope == "tough" else True if scope == "weak" else (s["due"] is None or s["due"] <= today))]
         cards = [q for q in cards if q is not None]  # a guest's card may have been deleted by an admin
         info = {"id": None, "title": "Daily review", "description": "Due cards from all your modules.",
                 "collection_id": None, "collection_title": "Home"}
         if scope == "tough":
             info.update(title="Tough cards", description="The cards you have missed %d times or more, worst first." % TOUGH_LAPSES)
 
+        if scope == "weak":
+            rank = {i: n for n, i in enumerate(_weak_ids(states, live))}
+            cards = sorted([q for q in cards if q.get_id() in rank], key=lambda q: rank[q.get_id()])
+            info.update(title="Weak spots", description="Today's deck: the cards you miss most, worst first. It makes itself every day.")
+        if scope == "today":
+            return _today_study(user, quizzes, states, cards, info, today)
+
     def is_due(q):
         s = states.get(q.get_id())
         return s is None or s["due"] is None or s["due"] <= today
 
-    if scope not in ("all", "tough"):
+    if scope not in ("all", "tough", "weak"):
         cards = [q for q in cards if is_due(q)]
     # Due reviews first (most overdue first), then new cards in their quiz order.
     far = date.max
     reviews = sorted((q for q in cards if q.get_id() in states), key=lambda q: states[q.get_id()]["due"] or far)
     if scope == "tough":
         reviews.sort(key=lambda q: -(states[q.get_id()]["lapses"] or 0))
+    if scope == "weak":
+        reviews = cards
     new = [q for q in cards if q.get_id() not in states]
     chosen = (reviews + new)[:SESSION_LIMIT]
 
@@ -873,13 +1002,70 @@ def _get_study(user, quiz_id=None, scope="due", today=None, collection_id=None):
         titles = None
     return {
         "quiz": info, "scope": scope,
-        "cards": [_card_dict(q, states.get(q.get_id()), titles, today) for q in chosen],
+        "cards": _cards_out(chosen, states, quizzes, titles, today),
         "counts": dict(total, next_due=_iso(next_due), limit=SESSION_LIMIT),
     }
 
 
-def _rate_card(user, question_id, knew, today=None):
-    """Save one self-rating. Called after every card, so leaving mid-session loses nothing."""
+def _cards_out(chosen, states, quizzes, titles, today):
+    """Cards for the study page: with the public page each was written from, and its French version once an admin approved it."""
+    src = {q.get_id(): (q["source"] if str(q["source"] or "").startswith("http") else "") for q in quizzes}
+    fr = _approved_french(chosen)
+    out = []
+    for q in chosen:
+        d = _card_dict(q, states.get(q.get_id()), titles, today)
+        d["src"] = src.get(q["quiz"].get_id()) or "" if q["quiz"] is not None else ""
+        if d["id"] in fr:
+            d["fr"] = fr[d["id"]]
+        out.append(d)
+    return out
+
+
+def _approved_french(questions):
+    """{card id: {text, answer, explanation}} for French versions an admin has approved. Drafts never leave the admin page."""
+    if not questions or not _has("card_fr"):
+        return {}
+    ids = {x.get_id() for x in questions}
+    return {r["question"].get_id(): {"text": r["text"] or "", "answer": r["answer"] or "", "explanation": r["explanation"] or ""}
+            for r in app_tables.card_fr.search(status="approved")
+            if r["question"] is not None and r["question"].get_id() in ids and r["en_stamp"] == en_stamp(r["question"])}
+
+
+def en_stamp(q):
+    """Changes when the English card changes, so an approved French version can't go stale unseen."""
+    return hashlib.sha256("\n".join([q["text"] or "", q["answer"] or "", q["explanation"] or ""]).encode("utf-8")).hexdigest()[:16]
+
+
+def _today_study(user, quizzes, states, due, info, today):
+    """The plan's set: due reviews first (most overdue first), then today's new cards in the track's order."""
+    plan, _ = _plan(user)
+    order = _track_quizzes(quizzes, plan["track"]) if plan else []
+    counts = _quiz_counts(quizzes, states, today)
+    p = _plan_info(plan, quizzes, counts, today) if plan else None
+    if not p or not p["days_left"] or p["days_left"] < 1:
+        info.update(title="Today's set", description="Set a date in your study plan and each day gets its own set.")
+        return {"quiz": info, "scope": "today", "cards": [], "counts": {"total": 0, "learned": 0, "due": 0, "new": 0, "next_due": None, "limit": SESSION_LIMIT}}
+    all_due = sum(c["due"] for c in counts.values())
+    t = _daily_set(p, all_due, _started_today(user, states, today, {q.get_id() for q in order}), today)
+    far = date.max
+    due = sorted(due, key=lambda q: states[q.get_id()]["due"] or far)
+    room = min(t["new"], max(SESSION_LIMIT - len(due), SESSION_LIMIT // 2))
+    new = []
+    for qz in order:
+        if len(new) >= room:
+            break
+        if counts[qz.get_id()]["new"]:
+            new += [q for q in app_tables.questions.search(tables.order_by("position"), quiz=qz) if q.get_id() not in states]
+    chosen = due[:SESSION_LIMIT - min(room, len(new))] + new[:room]
+    info.update(title="Today's set", description="%s · %s left. Due reviews first, then the new cards for today." % (
+        p["title"], "%d day%s" % (p["days_left"], "" if p["days_left"] == 1 else "s")))
+    return {"quiz": info, "scope": "today", "cards": _cards_out(chosen, states, quizzes, {q.get_id(): q["title"] for q in quizzes}, today),
+            "counts": {"total": p["total"], "learned": p["ready"], "due": all_due, "new": t["new"], "next_due": None, "limit": SESSION_LIMIT}}
+
+
+def _rate_card(user, question_id, knew, today=None, rid=None, was_due=None):
+    """Save one self-rating. Called after every card, so leaving mid-session loses nothing. rid = the browser's id for this
+    rating: the same one a second time (the answer got lost on the way back) changes nothing."""
     today = _client_today(today)
     q = app_tables.questions.get_by_id(question_id) if question_id else None
     if q is None:
@@ -888,7 +1074,15 @@ def _rate_card(user, question_id, knew, today=None):
         old = user.data["cards"].get(q.get_id())
         state = _GuestState(q.get_id(), old) if old else None
     else:
+        _lock(user)
         state = app_tables.card_state.get(user=user, question=q)
+        if _has("card_state", "history"):
+            if was_due is None:
+                was_due = state is None or state["due"] is None or state["due"] <= today
+            rid = _rid(rid) or secrets.token_hex(6)
+            vec, _ = _apply(user, q, state, [_stamp(_now()), today.isoformat(), bool(knew), was_due, rid])
+            anvil.server.session[LAST_RATE] = {"who": user.get_id(), "card": q.get_id(), "rid": rid}
+            return {"box": vec[0], "due": vec[1]}
     box = (state["box"] or 0) if state else 0
     if knew:
         box = min(box + 1, len(BOX_INTERVALS) - 1)
@@ -900,7 +1094,8 @@ def _rate_card(user, question_id, knew, today=None):
     if _is_guest(user):
         reviews, lapses = (old[3], old[4]) if old else (0, 0)
         user.data["cards"][q.get_id()] = [q["quiz"].get_id() if q["quiz"] else None, box, due.isoformat(),
-                                          reviews + 1, lapses + (0 if knew else 1), fields["last_reviewed"].isoformat()]
+                                          reviews + 1, lapses + (0 if knew else 1), fields["last_reviewed"].isoformat(),
+                                          (old[6] if len(old) > 6 else None) if old else today.isoformat()]
         user.save()
     elif state is None:
         app_tables.card_state.add_row(user=user, question=q, quiz=q["quiz"], reviews=1, lapses=0 if knew else 1, **fields)
@@ -908,6 +1103,28 @@ def _rate_card(user, question_id, knew, today=None):
         state.update(reviews=(state["reviews"] or 0) + 1,
                      lapses=(state["lapses"] or 0) + (0 if knew else 1), **fields)
     return {"box": box, "due": _iso(due)}
+
+
+def _rid(value):
+    """An id made by the browser: short and plain, else None."""
+    return value if isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_-]{6,40}", value) else None
+
+
+def _put(row, vec, history):
+    row.update(box=vec[0], due=date.fromisoformat(vec[1]) if vec[1] else None, reviews=vec[2], lapses=vec[3],
+               last_reviewed=datetime.fromisoformat(vec[4]) if vec[4] else None, history=history)
+
+
+def _apply(user, q, row, event):
+    """Put one review into a member's card (boxes.add) and save it: (state, was it new)."""
+    history = row["history"] if row is not None else None
+    vec, history, added = boxes.add(history, _vec(row), event)
+    if not added:
+        return _vec(row), False
+    if row is None:
+        row = app_tables.card_state.add_row(user=user, question=q, quiz=q["quiz"], box=0, reviews=0, lapses=0)
+    _put(row, vec, history)
+    return vec, True
 
 
 def _remember_rating(user, question_id, before):
@@ -922,12 +1139,31 @@ def _forget_rating():
     anvil.server.session[LAST_RATE] = None
 
 
-def _undo_rating(user, question_id):
-    """Put the card back as it was before its latest rating. Only the very last rating of this browser session."""
+def _undo_rating(user, question_id, rid=None):
+    """Put the card back as it was before its latest rating of this browser session. A member's rating is taken out of the
+    card's history by its id, so a review made meanwhile on another device stays."""
     last = anvil.server.session.get(LAST_RATE)
     who = user.data["id"] if _is_guest(user) else user.get_id()
-    if not isinstance(last, dict) or last.get("who") != who or last.get("card") != question_id:
-        return {"ok": False, "error": "That rating can no longer be undone."}
+    mine = isinstance(last, dict) and last.get("who") == who and last.get("card") == question_id
+    gone = {"ok": False, "error": "That rating can no longer be undone."}
+    if not _is_guest(user) and _has("card_state", "history") and (_rid(rid) or (mine and last.get("rid"))):
+        _lock(user)
+        q = app_tables.questions.get_by_id(question_id) if question_id else None
+        row = app_tables.card_state.get(user=user, question=q) if q is not None else None
+        history = _col(row, "history") if row is not None else None
+        rid = _rid(rid) or last["rid"]
+        out = boxes.remove(history, rid)
+        if out is None:
+            return gone
+        vec, history = out
+        if vec is None:
+            row.delete()
+        else:
+            _put(row, vec, history)
+        anvil.server.session[LAST_RATE] = None
+        return {"ok": True, "box": vec[0] if vec else 0}
+    if not mine:
+        return gone
     before = last.get("before")
     if _is_guest(user):
         if before is None:
@@ -946,13 +1182,43 @@ def _undo_rating(user, question_id):
     return {"ok": True, "box": before[1] if before else 0}
 
 
-def _finish_session(user, quiz_id, ratings, today=None, collection_id=None, kind=None, extra=None):
-    """Record a finished session (ratings were already saved one by one) and award XP + streak."""
-    today = _client_today(today)
-    ratings = [r for r in (ratings or []) if isinstance(r, dict) and r.get("question_id")]
+def _late_day(user, day):
+    """(streak, shields) once a day before the last study day turns out to have been studied too. Never lower than before.
+    A shield that covered that day comes back; a run that started right after it now reaches further back."""
+    streak, shields, last = user["streak"] or 0, _shields(user), user["last_active"]
+    days = set()
+    for row in app_tables.sessions.search(user=user):
+        d = _col(row, "day") or (row["finished"].date() if row["finished"] else None)
+        if d:
+            days.add(d)
+    if day in days or not streak:
+        return streak, shields
+    after = [d for d in days if day < d <= last] or [last]
+    if streak > len(after):  # the run went on over this day, so a shield had covered it
+        return streak + 1, shields if shields is None else min(SHIELD_MAX, shields + 1)
+    if streak == len(after) and (last - day).days == len(after):  # the run began the day after
+        n = 1
+        while day - timedelta(days=n) in days:
+            n += 1
+        return streak + n, shields
+    return streak, shields
+
+
+def _finish_session(user, quiz_id, ratings, today=None, collection_id=None, kind=None, extra=None, sid=None, late=None):
+    """Record a finished session (ratings were already saved one by one) and award XP + streak. sid = the browser's id for
+    this session: a second time (its answer got lost on the way back) adds nothing. late = (day, time) for a session done
+    without a signal, checked by Offline: it counts on its own day."""
+    today = late[0] if late else _client_today(today)
+    ratings = [r for r in (ratings or [])[:1000] if isinstance(r, dict) and r.get("question_id")]
+    sid = _rid(sid) if not _is_guest(user) and _has("sessions", "sid") else None
+    if not _is_guest(user):
+        _lock(user)
+    if sid and len(app_tables.sessions.search(user=user, sid=sid)):
+        return {"xp_gained": 0, "streak": _current_streak(user, today), "me": _me_dict(user, today)}
     if not ratings:
         return {"xp_gained": 0, "streak": _current_streak(user, today), "me": _me_dict(user, today)}
     qz = app_tables.quizzes.get_by_id(quiz_id) if quiz_id else None
+    day = today
     cards = {r["question_id"] for r in ratings}
     got = len({r["question_id"] for r in ratings if r.get("knew")})
     again = len({r["question_id"] for r in ratings if not r.get("knew")})
@@ -961,7 +1227,10 @@ def _finish_session(user, quiz_id, ratings, today=None, collection_id=None, kind
     last = user["last_active"]
     shields = _shields(user)  # None = no shields column yet: the old rules
     held, shield_used, shield_earned = shields, 0, False
-    if last is not None and today <= last:  # same day (or the device clock went back a day)
+    if late and last is not None and today < last:
+        streak, shields = _late_day(user, today)
+        today = last
+    elif last is not None and today <= last:  # same day (or the device clock went back a day)
         streak, today = user["streak"] or 1, last
     elif last is not None and (today - last).days == 1:
         streak = (user["streak"] or 0) + 1
@@ -987,9 +1256,9 @@ def _finish_session(user, quiz_id, ratings, today=None, collection_id=None, kind
     else:
         stored = {"module": collection_id, "ratings": ratings[:500]} if (collection_id and not qz) else ratings[:500]
         if kind in SESSION_KINDS:
-            stored = dict(extra or {}, kind=kind, ratings=ratings[:500])
-        app_tables.sessions.add_row(user=user, quiz=qz, finished=_now(), reviewed=len(cards), got=got, again=again,
-                                    xp=xp, ratings=stored)
+            stored = dict(extra or {}, kind=kind, day=day.isoformat(), ratings=ratings[:500])
+        app_tables.sessions.add_row(user=user, quiz=qz, finished=late[1] if late else _now(), reviewed=len(cards), got=got,
+                                    again=again, xp=xp, ratings=stored, **_session_marks(sid, day))
 
     # When does this learner next have something due?
     states = [s for s in _states(user).values() if s["due"] is not None]
@@ -999,6 +1268,16 @@ def _finish_session(user, quiz_id, ratings, today=None, collection_id=None, kind
             "shields": shields or 0,
             "due_tomorrow": sum(1 for s in states if s["due"] <= today + timedelta(days=1)),
             "me": _me_dict(user, today)}
+
+
+def _session_marks(sid, day):
+    """The optional columns of a session: the browser's id for it and the learner's own date."""
+    out = {}
+    if sid and _has("sessions", "sid"):
+        out["sid"] = sid
+    if _has("sessions", "day"):
+        out["day"] = day
+    return out
 
 
 def _get_profile(user, today=None):
@@ -1058,13 +1337,16 @@ def guest_get_home(today=None):
 
 
 @anvil.server.callable(require_user=True)
-def save_plan(track, target_date=None, label=None, today=None):
-    return _save_plan(_user(), track, target_date, label, today)
+@tables.in_transaction
+def save_plan(track, target_date=None, label=None, today=None, max_new=None):
+    user = _user()
+    _lock(user)
+    return _save_plan(user, track, target_date, label, today, max_new)
 
 
 @anvil.server.callable
-def guest_save_plan(track, target_date=None, label=None, today=None):
-    return _save_plan(_guest(), track, target_date, label, today)
+def guest_save_plan(track, target_date=None, label=None, today=None, max_new=None):
+    return _save_plan(_guest(), track, target_date, label, today, max_new)
 
 
 @anvil.server.callable(require_user=True)
@@ -1089,8 +1371,8 @@ def guest_get_study(quiz_id=None, scope="due", today=None, collection_id=None):
 
 @anvil.server.callable(require_user=True)
 @tables.in_transaction
-def rate_card(question_id, knew, today=None):
-    return _rate_card(_user(), question_id, knew, today)
+def rate_card(question_id, knew, today=None, rid=None, was_due=None):
+    return _rate_card(_user(), question_id, knew, today, rid, None if was_due is None else bool(was_due))
 
 
 @anvil.server.callable
@@ -1100,19 +1382,19 @@ def guest_rate_card(question_id, knew, today=None):
 
 @anvil.server.callable(require_user=True)
 @tables.in_transaction
-def finish_session(quiz_id, ratings, today=None, collection_id=None, kind=None):
-    return _finish_session(_user(), quiz_id, ratings, today, collection_id, kind if kind == "tough" else None)
+def finish_session(quiz_id, ratings, today=None, collection_id=None, kind=None, sid=None):
+    return _finish_session(_user(), quiz_id, ratings, today, collection_id, kind if kind in STUDY_KINDS else None, sid=sid)
 
 
 @anvil.server.callable
 def guest_finish_session(quiz_id, ratings, today=None, collection_id=None, kind=None):
-    return _finish_session(_guest(), quiz_id, ratings, today, collection_id, kind if kind == "tough" else None)
+    return _finish_session(_guest(), quiz_id, ratings, today, collection_id, kind if kind in STUDY_KINDS else None)
 
 
 @anvil.server.callable(require_user=True)
 @tables.in_transaction
-def undo_rating(question_id):
-    return _undo_rating(_user(), question_id)
+def undo_rating(question_id, rid=None):
+    return _undo_rating(_user(), question_id, rid)
 
 
 @anvil.server.callable
