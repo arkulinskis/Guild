@@ -63,7 +63,7 @@ class Quick(QuickTemplate):
         self.k_badge.visible = self.side == "army"
         n = len(self._pool())
         self.start_button.enabled = bool(n)
-        self.dom_nodes["pool"].textContent = "%d questions from %d. Nothing is graded but by you." % (min(n, ROUND), n) if n else "Choose at least one kind of question."
+        self.dom_nodes["pool"].textContent = "%d questions from %d. You mark yourself." % (min(n, ROUND), n) if n else "Choose at least one kind of question."
         b = self.best.get(self._key_name())
         self.dom_nodes["best"].textContent = ("Your best round like this: %d of %d first time." % (b[0], b[1])) if b else ""
 

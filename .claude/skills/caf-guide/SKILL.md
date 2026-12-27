@@ -116,6 +116,22 @@ Patterns (pages, lists, dialogs, buttons, a11y, design kit) are those of
   - **Starter module 39** (`StarterModule.py`): added by an admin with the button on Profile, not automatically.
   - Every sheet in the print CSS must stay under 259 mm high (Letter), or blank pages appear and two-sided printing breaks.
 
+- **Round 2 (2026-12-27, branch `new-dawn`):**
+  - **Shared rules** `client_code/boxes.py` (box steps, daily set, weak deck, forecast) and `client_code/tipcheck.py` (words a tip may not
+    contain) are imported by the browser and the server. Change a rule there, never in one copy.
+  - **Answers and offline**: members' ratings go to the device first (`client_code/offline.py`, IndexedDB in `theme/assets/cg-store.js`), then
+    through `offline_sync` (`server_code/Offline.py`). Each answer has an id and its own time; `card_state.history` keeps the last ones so an
+    answer that arrives late is put in its place and one that arrives twice counts once. `card_state.history` empty = an old card: its box
+    and counts stay as they are. Guests keep the plain calls. `now()` = no signal: only the pages in `offline.PAGES` open then.
+    Import every Python module a page needs at start-up, or it fails offline.
+  - **Today's set** (`#today`), **weak spots** (`#weak`), `plans.max_new` (10 to 40 new cards a day).
+  - **Facts** for Quick-fire, Sound it out, Packing and the app's own tips: `client_code/facts.py`, each with its public link and the date read
+    (`READ`). Only official public pages; badges in words only (pictures need a licence).
+  - **Card care** (`#care`, admins; `server_code/CardCare.py`): reports, French versions (learners see approved ones only; an English edit sends
+    them back to waiting), tips. No free text in reports, on purpose.
+  - **Partner** (`#partner`, `server_code/Partner.py`): one deck, two seats with hashed keys, 7 days, names and marks wiped at the end.
+  - Test: `tools/testing/test_offline.py` (in tools/check.py). Run it after any change to boxes, ratings or sessions.
+
 ## Content (cards)
 
 - Edit `Guild\anvil-quiz\cards_src\NN-name.txt` (`@module` / `@part` / `## concept` / `Q:` / `A:` / `E:`), then in

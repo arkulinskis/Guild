@@ -57,7 +57,7 @@ class Packing(PackingTemplate):
     @handle("reset_button", "click")
     def reset_button_click(self, **event_args):
         before = sorted(self.ticked)
-        if not confirm("Untick all %d items on this device?" % len(before), title="Start over?", role="app-dialog"):
+        if not confirm("Untick all %d items on this device?" % len(before), title="Start over?", role="app-dialog", buttons=[("Keep my ticks", False), ("Untick all", True, "primary")]):
             return
         self.ticked = set()
         state.store_set("packing", [])

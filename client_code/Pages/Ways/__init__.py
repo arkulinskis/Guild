@@ -13,6 +13,7 @@ class Ways(WaysTemplate):
         me = state.me()
         self.mine.visible = bool(me)
         self.join.visible = not me
+        self.dom_nodes["cols"].classList.toggle("solo", not me)
         self.partner_row.visible = self.offline_row.visible = not state.is_guest()
         state.set_attr(self.crumb, "href", "#home" if me else "#auth")
         self.dom_nodes["crumb_text"].textContent = "Learning path" if me else "CAF Guide"

@@ -223,7 +223,7 @@ class Partner(PartnerTemplate):
             state.toast("Copying isn't allowed here. Select the link and copy it.", "error")
 
     def close_click(self, event):
-        if confirm("The link stops working for both of you, and the names and marks are deleted.", title="Close this link?", role="app-dialog"):
+        if confirm("The link stops working for both of you, and the names and marks are deleted.", title="Close this link?", role="app-dialog", buttons=[("Keep it", False), ("Close the link", True, "primary")]):
             r = state.call("partner_close", self.code, self._seat())
             if r:
                 self._show("gone")

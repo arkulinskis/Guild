@@ -30,6 +30,7 @@ class Offline(OfflineTemplate):
         self.saved_part.visible = ready
         self.guest_part.visible = not ready
         self.manage_part.visible = kept
+        self.update_button.visible = not gone
         n["title"].textContent = "No signal, keep going" if gone else "Study without a signal"
         w = offline.waiting() if ready else {"rate": 0, "session": 0, "others": 0}
         if gone:
@@ -115,7 +116,7 @@ class Offline(OfflineTemplate):
 
     @handle("remove_button", "click")
     def remove_button_click(self, **event_args):
-        if confirm("Take the cards off this device? Your progress is safe in your account.", title="Remove the saved cards?", role="app-dialog"):
+        if confirm("Take the cards off this device? Your progress is safe in your account.", title="Remove the saved cards?", role="app-dialog", buttons=[("Keep them", False), ("Remove them", True, "primary")]):
             offline.forget_cards()
             self._draw()
 

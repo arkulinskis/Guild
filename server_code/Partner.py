@@ -105,6 +105,13 @@ def partner_menu():
     if not Q._has("partner_links"):
         return {"ok": True, "ready": False, "links": [], "modules": []}
     now, links = Q._now(), []
+    for n, row in enumerate(app_tables.partner_links.search(tables.order_by("expires"))):  # anybody's links that ran out go now
+        if n >= 20 or row["expires"] > now:
+            break
+        try:
+            row.delete()
+        except Exception as e:  # someone else's visit was a moment faster
+            print("partner_menu: %r" % (e,))
     for row in app_tables.partner_links.search(tables.order_by("created", ascending=False), owner=user):
         if row["status"] == "closed" or row["expires"] <= now:
             row.delete()  # ended: nothing of it is kept
