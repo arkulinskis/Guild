@@ -54,6 +54,8 @@ class Profile(ProfileTemplate):
         n["t_due"].textContent = str(st.get("due") or 0)
         n["t_reviews"].textContent = str(st.get("reviews") or 0)
         n["t_sessions"].textContent = str(st.get("sessions") or 0)
+        for k in ("reviews", "sessions"):
+            n["k_" + k].textContent = k[:-1] if st.get(k) == 1 else k
         n["t_streak"].textContent = str(me.get("streak") or 0)
         n["prog_line"].textContent = "%d of %d modules complete" % (len([p for p in prog if p.get("complete")]), len(prog))
         n["prog_line"].hidden = not prog

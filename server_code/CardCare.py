@@ -130,6 +130,7 @@ def _close_reports(key, status):
 # ---------------------------------------------------------------- French beside English
 NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 NAME = re.compile(r"\b[A-Z][A-Z0-9&-]+\b")
+SAID = re.compile(r"\bSaid: [^.]*")  # how a word sounds, written in capitals: no abbreviations
 # Abbreviations that are different words in French, so they are not reported as missing.
 FR_FORMS = {"CAF": "FAC", "RCN": "MRC", "CA": "AC", "RCAF": "ARC", "DND": "MDN", "BMQ": "QMB", "BMOQ": "QMBO", "CFLRS": "ELRFC",
             "NCM": "MR", "NDA": "LDN", "CDS": "CEMD", "NATO": "OTAN", "UN": "ONU", "NORAD": "NORAD", "CFB": "BFC", "RMC": "CMR"}
@@ -151,7 +152,7 @@ def parity(en, fr):
         out.append("Numbers differ: " + "; ".join(x for x in (
             "only in English " + ", ".join(sorted(set(gone))) if gone else "", "only in French " + ", ".join(sorted(set(extra))) if extra else "") if x))
     names_fr = set(NAME.findall(f))
-    missing = [n for n in dict.fromkeys(NAME.findall(e)) if n not in names_fr and FR_FORMS.get(n) not in names_fr]
+    missing = [n for n in dict.fromkeys(NAME.findall(SAID.sub("", e))) if n not in names_fr and FR_FORMS.get(n) not in names_fr]
     if missing:
         out.append("Abbreviations not found in French: " + ", ".join(missing[:8]))
     for i, what in ((0, "question"), (1, "answer"), (2, "explanation")):

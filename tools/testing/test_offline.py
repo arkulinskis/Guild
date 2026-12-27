@@ -191,6 +191,7 @@ assert C.report_card(cards[0])["ok"] and C.report_card(cards[0], "old")["ok"] an
 me(admin); rs = C.admin_reports()["reports"]; json.dumps(rs); assert rs[0]["count"] == 1 and rs[0]["reasons"] == {"It has changed since": 1}
 assert C.admin_report_close(rs[0]["key"], "fixed")["closed"] == 1 and C.admin_reports()["reports"] == []
 assert C.parity(["In 1,000 days", "2.5 km by the CAF", ""], ["En 1 000 jours", "2,5 km par les FAC", ""]) == []
+assert C.parity(["Letter A?", "Alfa", "Said: AL FAH."], ["Lettre A ?", "Alfa", "Se dit : AL FAH."]) == []
 assert len(C.parity(["12 weeks", "BMQ at RCAF", ""], ["10 semaines", "QMB", ""])) == 2
 q0 = T.questions.get_by_id(cards[0]); fr = {"text": "Q ?", "answer": "R.", "explanation": ""}
 learner_sees = lambda: [c for p in O.offline_module(q0["quiz"]["collection"].get_id())["parts"] for c in p["cards"] if c.get("fr")]
