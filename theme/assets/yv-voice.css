@@ -1,0 +1,52 @@
+/* Recorded lessons: the rows on lesson pages and on #audio, and the player at the bottom. Colours come from the app. */
+.yv-bar { margin: 0 0 26px; padding: 14px 0 12px; border-top: 1px solid var(--c-line); border-bottom: 1px solid var(--c-line); font: 400 1rem/1.45 var(--font-body); color: var(--c-ink); text-align: left; }
+.yv-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 16px; flex-wrap: wrap; margin-bottom: 4px; }
+.yv-top a { font-size: .9rem; padding: 4px 0; }
+.yv-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 7px 8px 7px 4px; border: 0; border-radius: var(--radius-sm, 6px); background: none; color: var(--c-ink); font: 500 .98rem/1.35 var(--font-body); text-align: left; cursor: pointer; }
+.yv-row:hover { background: color-mix(in srgb, var(--c-ink) 7%, transparent); }
+.yv-row:focus-visible, .yv-dock button:focus-visible, .yv-dock select:focus-visible, .yv-dock input:focus-visible { outline: 3px solid var(--c-ink); outline-offset: 2px; }
+.yv-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.yv-time, .yv-heard { color: var(--c-muted); font-size: .88rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.yv-heard { display: none; } .yv-done .yv-heard { display: inline; }
+.yv-tag { font-size: .82rem; font-weight: 600; padding: 2px 8px; border: 1px solid currentColor; border-radius: 99px; white-space: nowrap; }
+.yv-row [hidden], .yv-dock[hidden] { display: none !important; }
+.yv-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.yv-ic { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--c-brand); display: grid; place-items: center; }
+.yv-ic::before { content: ""; width: 18px; height: 18px; background: var(--c-brand-ink, #fff); -webkit-mask: var(--yv-i) center / contain no-repeat; mask: var(--yv-i) center / contain no-repeat;
+  --yv-i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7.500 4.500v15l12.500-7.500z'/%3E%3C/svg%3E"); }
+.yv-playing .yv-ic::before { --yv-i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 4.500h4.200v15H6zM13.800 4.500H18v15h-4.200z'/%3E%3C/svg%3E"); }
+.yv-shut .yv-ic { background: none; box-shadow: inset 0 0 0 1.500px var(--c-muted); }
+.yv-shut .yv-ic::before { background: var(--c-muted); width: 15px; height: 15px; --yv-i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a5 5 0 0 0-5 5v3H5v12h14V10h-2V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3z'/%3E%3C/svg%3E"); }
+.yv-on .yv-t { font-weight: 700; }
+.yv-locked { display: flex; align-items: center; justify-content: space-between; gap: 10px 18px; flex-wrap: wrap; margin-top: 8px; font-size: .95rem; color: var(--c-muted); }
+.yv-setup { margin: 10px 0 0; font-size: .92rem; color: var(--c-warn); }
+
+.yv-page { max-width: 860px; }
+.yv-page h1 { margin: 0 0 10px; } .yv-page h2 { margin: 0 0 8px; } .yv-page section { margin-top: 34px; }
+.yv-lead { max-width: 62ch; color: var(--c-muted); margin: 0; }
+.yv-find { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.yv-count { color: var(--c-muted); font-size: .92rem; margin: 12px 0 4px; }
+
+.yv-dock { position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; background: var(--c-surface); color: var(--c-ink); border-top: 1px solid var(--c-line); box-shadow: 0 -6px 24px rgba(0, 0, 0, .14); }
+.yv-in { max-width: 1120px; margin: 0 auto; padding: 10px 20px; display: grid; grid-template-columns: minmax(0, 1.1fr) auto minmax(0, 1.5fr) auto auto; gap: 6px 18px; align-items: center; }
+.yv-name { min-width: 0; display: grid; } .yv-name b, .yv-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yv-name span { color: var(--c-muted); font-size: .86rem; }
+.yv-keys { display: flex; align-items: center; gap: 4px; }
+.yv-dock button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: inherit; font: 700 .9rem/1 var(--font-body); display: grid; place-items: center; cursor: pointer; }
+.yv-dock button:hover:not(:disabled) { background: color-mix(in srgb, var(--c-ink) 9%, transparent); }
+.yv-dock button:disabled { opacity: .35; cursor: default; }
+.yv-dock [data-k=back]::before { content: "−"; position: absolute; translate: -11px 0; } .yv-dock [data-k=on]::before { content: "+"; position: absolute; translate: -12px 0; }
+.yv-dock [data-k=back], .yv-dock [data-k=on] { position: relative; padding-left: 8px; }
+.yv-dock .yv-main, .yv-dock .yv-main:hover:not(:disabled) { background: var(--c-brand); color: var(--c-brand-ink, #fff); }
+.yv-line { display: flex; align-items: center; gap: 10px; font-size: .86rem; font-variant-numeric: tabular-nums; }
+.yv-line input { flex: 1; min-width: 60px; height: 28px; margin: 0; accent-color: var(--c-brand); }
+.yv-dock select { width: auto; min-width: 72px; height: 40px; border: 1px solid var(--c-line); border-radius: var(--radius-sm, 6px); background: var(--c-surface); color: inherit; font: 600 .92rem/1 var(--font-body); padding: 0 8px; }
+.yv-msg { grid-column: 1 / -1; margin: 0; font-size: .9rem; } .yv-msg:empty { display: none; }
+html.yv-open body { padding-bottom: var(--yv-room, 72px); }
+@media (max-width: 760px) {
+  .yv-in { grid-template-columns: minmax(0, 1fr) auto auto; padding: 8px 14px; gap: 2px 8px; }
+  .yv-name { grid-column: 1 / 3; } .yv-dock .yv-x { grid-column: 3; grid-row: 1; justify-self: end; }
+  .yv-line { grid-column: 1 / -1; grid-row: 2; } .yv-keys { grid-column: 1 / 3; grid-row: 3; } .yv-dock select { grid-column: 3; grid-row: 3; }
+  .yv-find { grid-template-columns: 1fr; }
+}
+@media print { .yv-dock, .yv-bar { display: none !important; } }

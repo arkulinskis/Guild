@@ -10,6 +10,7 @@ FREE = [
     "Rehearsals of 5 questions, listening to 5 cards, one printed sheet per module",
 ]
 PAID = [
+    "204 recordings: the course read aloud, 9 hours",
     "Rehearsals of 10 or 20 questions, from your track or one module",
     "Listening sessions of up to 40 cards, hands-free",
     "Printed question and answer cards for whole modules",

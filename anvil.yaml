@@ -522,6 +522,8 @@ native_deps:
   head_html: |
     <link rel="stylesheet" href="_/theme/nd.css?v=5bbedab50d">
     <script defer src="_/theme/nd-stage.js?v=e8e42a9000"></script>
+    <link rel="stylesheet" href="_/theme/yv-voice.css?v=11fa3ee836">
+    <script defer src="_/theme/yv-player.js?v=4f228fd0b4"></script>
     <script defer src="_/theme/cg-nd.js?v=258cfbf0a9"></script>
     <script src="_/theme/cg-store.js?v=6fd5e2f317"></script>
     <script defer src="_/theme/cg-listen.js?v=f1764a4d57"></script>

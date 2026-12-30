@@ -1,0 +1,25 @@
+<anvil-form layout="CAF_Guide.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap yv-page">
+      <h1>Listen to the course</h1>
+      <p class="yv-lead" anvil:dom-node="lead"></p>
+      <p class="yv-setup" anvil:name="setup_note">Only admins see this: the recordings stay silent until the App Secret voice_key is set.</p>
+      <p class="yv-setup" anvil:name="wait_note">The recordings are being switched on. Please come back soon.</p>
+      <section class="yv-sample" anvil:name="sample_part" aria-labelledby="yv-sample-h">
+        <h2 id="yv-sample-h">Try it first</h2>
+        <anvil-component type="RepeatingPanel" name="sample_panel" prop:item_template="CAF_Guide.Items.RecordingRow" prop:role='["yv-rows"]'></anvil-component>
+        <div class="yv-locked" anvil:name="pay_box"><span anvil:dom-node="terms"></span>
+          <anvil-component type="Button" name="buy_button" prop:text="Get the recordings" prop:role='["btn", "btn-primary"]'></anvil-component></div>
+      </section>
+      <section aria-labelledby="yv-all-h">
+        <h2 id="yv-all-h">All recordings</h2>
+        <div class="yv-find">
+          <anvil-component type="DropDown" name="group_box"></anvil-component>
+          <anvil-component type="TextBox" name="search_box" prop:placeholder="Search by topic"></anvil-component>
+        </div>
+        <p class="yv-count" role="status" anvil:dom-node="count"></p>
+        <anvil-component type="RepeatingPanel" name="rows_panel" prop:item_template="CAF_Guide.Items.RecordingRow" prop:role='["yv-rows"]'></anvil-component>
+      </section>
+    </div>
+  </anvil-block>
+</anvil-form>

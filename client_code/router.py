@@ -52,6 +52,7 @@ PAGES = {
     "partner": (None, "Quiz a partner"),
     "offline": (None, "Study without a signal"),
     "care": ("admin", "Card care"),
+    "audio": (None, "Listen to the course"),
     "profile": ("user", "Your profile"),
     "curriculum": ("admin", "Manage curriculum"),
     "admin": ("admin", "Manage curriculum"),
@@ -85,6 +86,9 @@ def _form(name):
     if name == "print":
         from .Pages.Print import Print
         return Print
+    if name == "audio":
+        from .Pages.Audio import Audio
+        return Audio
     if name == "profile":
         from .Pages.Profile import Profile
         return Profile

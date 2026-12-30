@@ -1,0 +1,23 @@
+---
+custom_component: true
+properties:
+  - name: page
+    type: string
+    default_value: ""
+    description: "The page name in recordings_data, for pages whose address does not name the lesson"
+toolbox_item:
+  title: Recorded lessons
+  group: CAF Guide
+help_text: |
+  The recordings of the page it stands on, with the way to buy them. Hidden when the page has none.
+---
+<div class="yv-host">
+  <section class="yv-bar" aria-label="Recorded lessons" anvil:name="box">
+    <div class="yv-top"><b anvil:dom-node="head"></b><a href="#audio" anvil:dom-node="all"></a></div>
+    <anvil-component type="RepeatingPanel" name="rows_panel" prop:item_template="CAF_Guide.Items.RecordingRow" prop:role='["yv-rows"]'></anvil-component>
+    <anvil-component type="Button" name="more_button" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component>
+    <div class="yv-locked" anvil:name="locked"><span anvil:dom-node="terms"></span>
+      <anvil-component type="Button" name="buy_button" prop:role='["btn", "btn-sm", "btn-primary"]'></anvil-component></div>
+    <p class="yv-setup" anvil:name="setup_note">Only admins see this: the recordings stay silent until the App Secret voice_key is set.</p>
+  </section>
+</div>

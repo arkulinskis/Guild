@@ -169,3 +169,9 @@ From `C:/Users/arkvi/Documents/CLAUDE/APP_MAKER/legal-kit`: change `apps/guild.j
 `python -I build.py guild && python -I install.py guild`, then `python tools/assets.py` here and deploy.
 Sign-up keeps the consent tick box. Consent lives in `users.legal_version`, `legal_accepted_at`, `legal_source`.
 Feedback = Prepsto only ("Submit feedback").
+
+## Recorded lessons
+`#audio` (Pages/Audio) and the bar on lesson pages (Components/RecordingBar) play the course read aloud, from the private Cloudflare bucket `yourupskill-voice`.
+The paywall (server_code/Recordings.py) is ALWAYS up, also before a Stripe key exists: only the free sample plays without a purchase. App Secret `voice_key`.
+Shared files: edit them in APP_MAKER/new-dawn/kit/voice and run `voice_rollout.py apply`, not here. `recordings_data.py` is generated. After changing course text: course-voice/run.py, media/voice/voice_r2.py upload, `voice_rollout.py data`.
+Test: `python tools/testing/test_recordings.py`.
