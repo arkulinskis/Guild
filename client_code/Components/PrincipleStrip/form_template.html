@@ -1,0 +1,24 @@
+---
+custom_component: true
+properties:
+  - name: page
+    type: string
+    default_value: ""
+    description: "The page name in content_principles, for pages whose address does not name the lesson"
+toolbox_item:
+  title: Principle of the lesson
+  group: CAF Guide
+help_text: |
+  The first principle behind the lesson it stands on, and its recording. Hidden when the page has none.
+---
+<div class="pf-host">
+  <section class="pf-strip" anvil:name="box" aria-labelledby="pf-strip-h">
+    <h2 class="pf-label" id="pf-strip-h" anvil:dom-node="head"></h2>
+    <p class="pf-say" anvil:dom-node="say"></p>
+    <p class="pf-here" anvil:dom-node="here"></p>
+    <div class="pf-foot">
+      <anvil-component type="RepeatingPanel" name="rows_panel" prop:item_template="CAF_Guide.Items.RecordingRow" prop:role='["yv-rows"]'></anvil-component>
+      <a href="#principles" anvil:dom-node="all"></a>
+    </div>
+  </section>
+</div>

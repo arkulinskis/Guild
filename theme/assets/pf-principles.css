@@ -1,0 +1,37 @@
+/* First principles: the strip on lesson pages and #principles. Colours and fonts come from the app. */
+.pf-strip { margin: 0 0 22px; text-align: left; color: var(--c-ink); font: 400 1rem/1.55 var(--font-body); }
+.pf-strip .pf-label { margin: 0 0 4px; font: 600 .92rem/1.4 var(--font-body); color: var(--c-muted); letter-spacing: 0; text-transform: none; }
+.pf-strip .pf-say { margin: 0 0 8px; font: 600 clamp(1.2rem, 1rem + .9vw, 1.55rem)/1.3 var(--font-display); max-width: 34ch; text-wrap: balance; }
+.pf-strip .pf-here { margin: 0; max-width: 72ch; }
+.pf-foot { display: flex; align-items: center; justify-content: space-between; gap: 4px 20px; flex-wrap: wrap; margin-top: 6px; }
+.pf-foot > :first-child { flex: 1 1 260px; max-width: 440px; }
+.pf-foot a { font-size: .92rem; padding: 10px 0; }
+
+.pf-page { max-width: 860px; color: var(--c-ink); text-align: left; }
+.pf-page h1 { margin: 0 0 12px; text-wrap: balance; } .pf-page section { margin-top: 52px; } .pf-page .yv-host section { margin-top: 24px; }
+.pf-page h2 { margin: 0 0 14px; }
+.pf-lead { max-width: 72ch; margin: 0; line-height: 1.6; }
+.pf-layers { margin: 0; display: grid; gap: 22px; }
+.pf-layers > div { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 4px 28px; align-items: baseline; }
+.pf-layers dt { display: grid; gap: 2px; } .pf-layers dt span { color: var(--c-muted); font-size: .9rem; }
+.pf-layers dd { margin: 0; line-height: 1.55; }
+.pf-layers b { font-family: var(--font-display); line-height: 1.15; font-size: 1.05rem; }
+.pf-layers > div:nth-child(1) b { font-size: 2rem; } .pf-layers > div:nth-child(2) b { font-size: 1.6rem; } .pf-layers > div:nth-child(3) b { font-size: 1.25rem; }
+.pf-layers > div:nth-child(1) dd { font-size: 1.12rem; }
+.pf-page .pf-wait { margin: 22px 0 0; max-width: 72ch; color: var(--c-muted); line-height: 1.6; }
+.pf-tests { margin: 16px 0 0; padding-left: 1.3em; max-width: 72ch; line-height: 1.6; } .pf-tests li + li { margin-top: 8px; }
+.pf-row { border-top: 1px solid var(--c-line); } .pf-list > :last-child .pf-row { border-bottom: 1px solid var(--c-line); }
+.pf-row summary { display: flex; gap: 18px; align-items: baseline; padding: 18px 0; cursor: pointer; list-style: none; } .pf-row summary::-webkit-details-marker { display: none; }
+.pf-row summary:focus-visible { outline: 3px solid var(--c-ink); outline-offset: 2px; }
+.pf-n { flex: none; width: 1.6em; font: 600 1.5rem/1 var(--font-display); color: var(--c-muted); }
+.pf-sum { display: grid; gap: 4px; min-width: 0; } .pf-sum b { font: 600 1.25rem/1.25 var(--font-display); } .pf-sum span { line-height: 1.5; }
+.pf-row summary::after { content: "+"; margin-left: auto; font: 400 1.5rem/1 var(--font-body); color: var(--c-muted); } .pf-row[open] summary::after { content: "−"; }
+.pf-in { padding: 0 0 26px calc(2.4rem + 18px); max-width: 74ch; line-height: 1.6; }
+.pf-page .pf-in h3 { margin: 18px 0 2px; font: 600 .95rem/1.4 var(--font-body); color: var(--c-muted); letter-spacing: 0; text-transform: none; } .pf-page .pf-in h3:first-child { margin-top: 0; }
+.pf-in p { margin: 0 0 6px; } .pf-rule, .pf-ask { font-weight: 600; }
+.pf-lesson { display: block; padding: 5px 0; }
+.pf-count { margin: 18px 0 0; color: var(--c-muted); font-size: .92rem; min-height: 1.4em; }
+.pf-quote { margin: 4px 0 18px; max-width: 30ch; min-height: 2.5em; font: 600 clamp(1.3rem, 1rem + 1.4vw, 1.8rem)/1.3 var(--font-display); text-wrap: balance; }
+.pf-answers { display: flex; flex-wrap: wrap; gap: 10px; } .pf-back { margin: 0 0 16px; max-width: 62ch; line-height: 1.6; } .pf-back:empty { display: none; }
+@media (max-width: 640px) { .pf-layers > div { grid-template-columns: 1fr; } .pf-in { padding-left: 0; } .pf-row summary { gap: 10px; } .pf-page section { margin-top: 42px; } }
+@media print { .pf-foot, .pf-sort { display: none !important; } .pf-row > .pf-in { display: block; } }

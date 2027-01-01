@@ -1,0 +1,45 @@
+<anvil-form layout="CAF_Guide.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap pf-page" anvil:dom-node="page">
+      <h1 anvil:dom-node="title"></h1>
+      <p class="pf-lead" anvil:dom-node="intro"></p>
+      <anvil-component type="CAF_Guide.Components.RecordingBar" name="recording_bar"></anvil-component>
+
+      <section aria-labelledby="pf-order">
+        <h2 id="pf-order" anvil:dom-node="h_order"></h2>
+        <dl class="pf-layers">
+          <div><dt><b anvil:dom-node="l_principles"></b><span anvil:dom-node="w_principles"></span></dt><dd anvil:dom-node="principles"></dd></div>
+          <div><dt><b anvil:dom-node="l_systems"></b><span anvil:dom-node="w_systems"></span></dt><dd anvil:dom-node="systems"></dd></div>
+          <div><dt><b anvil:dom-node="l_methods"></b><span anvil:dom-node="w_methods"></span></dt><dd anvil:dom-node="methods"></dd></div>
+          <div><dt><b anvil:dom-node="l_tools"></b><span anvil:dom-node="w_tools"></span></dt><dd anvil:dom-node="tools"></dd></div>
+        </dl>
+        <p class="pf-wait" anvil:dom-node="wait"></p>
+      </section>
+
+      <section aria-labelledby="pf-tell">
+        <h2 id="pf-tell" anvil:dom-node="h_tell"></h2>
+        <p class="pf-lead" anvil:dom-node="tell"></p>
+        <ol class="pf-tests"><li anvil:dom-node="test0"></li><li anvil:dom-node="test1"></li><li anvil:dom-node="test2"></li></ol>
+      </section>
+
+      <section aria-labelledby="pf-list">
+        <h2 id="pf-list" anvil:dom-node="h_list"></h2>
+        <anvil-component type="RepeatingPanel" name="principles_panel" prop:item_template="CAF_Guide.Items.PrincipleRow" prop:role='["pf-list"]'></anvil-component>
+      </section>
+
+      <section class="pf-sort" aria-labelledby="pf-sort">
+        <h2 id="pf-sort" anvil:dom-node="h_sort"></h2>
+        <p class="pf-lead" anvil:dom-node="sort_lead"></p>
+        <p class="pf-count" anvil:dom-node="count"></p>
+        <p class="pf-quote" anvil:dom-node="quote"></p>
+        <div class="pf-answers" anvil:name="answers">
+          <anvil-component type="Button" name="value_button" prop:role='["btn"]'></anvil-component>
+          <anvil-component type="Button" name="rule_button" prop:role='["btn"]'></anvil-component>
+          <anvil-component type="Button" name="principle_button" prop:role='["btn"]'></anvil-component>
+        </div>
+        <p class="pf-back" role="status" anvil:dom-node="back"></p>
+        <anvil-component type="Button" name="next_button" prop:role='["btn", "btn-primary"]'></anvil-component>
+      </section>
+    </div>
+  </anvil-block>
+</anvil-form>

@@ -40,6 +40,7 @@ class Collection(CollectionTemplate):
     def _draw(self):
         c, parts = self.data.get("collection") or {}, self.data.get("quizzes") or []
         self.recording_bar.page = "module:" + (c.get("title") or "")
+        self.principle_strip.page = "module:" + (c.get("title") or "")
         n = self.dom_nodes
         anvil.js.get_dom_node(self.wrap).style.setProperty("--c", c.get("color") or "")
         if c.get("number"):
